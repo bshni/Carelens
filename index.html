@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CareLens Decision Hub</title>
+<meta name="claude:search" content="CareLens Decision Hub is a single interactive application that replaces the SQL scripts, Python notebooks and Power BI report of the CareLens healthcare analytics project. It shows 8.8 million New York hospital discharges (2018-2021) as ten insight pages, a what-if scenario lab, the length-of-stay model results, the data pipeline, warehouse schema, data quality checks, a metric glossary, an investment case and a guided presentation mode. Also called hospital analytics dashboard, SPARCS discharge explorer, investor brief.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout concept: left rail of grouped navigation, a wide reading column, report-style cards.
+   Colour is semantic, inherited from the Power BI report: volume teal, cost navy, charges slate, stay amber, neonatal violet. */
+:root{
+  --bg:#f2f6f7; --surface:#ffffff; --surface-2:#eaf1f3; --ink:#0e2530; --muted:#556b76; --line:#d8e3e7;
+  --brand:#0b7285; --brand-ink:#ffffff; --vol:#0b7285; --cost:#1f3a6e; --chg:#8fa5bf; --los:#d98200; --neo:#7355c7;
+  --good:#1b8a57; --warn:#b8741a; --bad:#c23b3b; --good-bg:#e3f4ec; --warn-bg:#fbf0dc; --bad-bg:#fbe7e7;
+  --shadow:0 1px 2px rgba(14,37,48,.06),0 6px 20px rgba(14,37,48,.05);
+  --f-text:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --f-num:'Space Grotesk','Plus Jakarta Sans',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0a1a20; --surface:#112830; --surface-2:#173540; --ink:#e7f1f4; --muted:#93acb7; --line:#244450;
+  --brand:#2bb3c7; --brand-ink:#06232a; --vol:#2bb3c7; --cost:#7fa2ea; --chg:#6a819a; --los:#f2a81d; --neo:#a68cec;
+  --good:#3fc58a; --warn:#e8a23f; --bad:#ef7676; --good-bg:#12382b; --warn-bg:#3a2d12; --bad-bg:#401c1c;
+  --shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a1a20; --surface:#112830; --surface-2:#173540; --ink:#e7f1f4; --muted:#93acb7; --line:#244450;
+  --brand:#2bb3c7; --brand-ink:#06232a; --vol:#2bb3c7; --cost:#7fa2ea; --chg:#6a819a; --los:#f2a81d; --neo:#a68cec;
+  --good:#3fc58a; --warn:#e8a23f; --bad:#ef7676; --good-bg:#12382b; --warn-bg:#3a2d12; --bad-bg:#401c1c;
+  --shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-text);font-size:15px;line-height:1.55;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--surface)}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--brand)}
+h1,h2,h3{font-family:var(--f-num);letter-spacing:-.01em;line-height:1.15;margin:0;text-wrap:balance}
+.app{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100%}
+.rail{position:sticky;top:env(safe-area-inset-top,0px);height:calc(100vh - env(safe-area-inset-top,0px));overflow:auto;background:var(--surface);border-right:1px solid var(--line);padding:18px 14px 28px;padding-left:max(14px,env(safe-area-inset-left,0px))}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--brand);display:grid;place-items:center;color:var(--brand-ink)}
+.brand b{font-family:var(--f-num);font-size:19px;letter-spacing:-.02em}
+.brand small{display:block;color:var(--muted);font-size:11px;margin-top:-2px}
+.ng{margin:14px 0 4px;padding:0 10px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:13.5px;font-weight:500}
+.nav a i{width:9px;height:9px;border-radius:3px;background:var(--c,var(--brand));flex:none}
+.nav a:hover{background:var(--surface-2)}
+.nav a[aria-current="page"]{background:var(--brand);color:var(--brand-ink);font-weight:700}
+.nav a[aria-current="page"] i{background:var(--brand-ink)}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.main{min-width:0}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:10px 24px;padding-right:max(24px,env(safe-area-inset-right,0px))}
+.top .menu{display:none}
+.crumb{font-size:13px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:7px 12px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--brand)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.pri:hover{filter:brightness(1.07)}
+.kbd{font-size:11px;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--muted)}
+.page{max-width:1180px;margin:0 auto;padding-block:26px 64px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+.ph{margin-bottom:20px}
+.ph .q{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.ph h1{font-size:clamp(26px,3.4vw,38px);margin:6px 0 8px}
+.ph p{margin:0;max-width:70ch;color:var(--muted);font-size:15.5px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.g12{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);min-width:0}
+.card h3{font-size:15px;margin-bottom:2px}
+.card .sub{font-size:12px;color:var(--muted);margin-bottom:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0;border-top:3px solid var(--c,var(--vol))}
+.kpi .l{font-size:11.5px;color:var(--muted);font-weight:600}
+.kpi .v{font-family:var(--f-num);font-size:clamp(22px,2.4vw,30px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:4px}
+.kpi .s{font-size:11.5px;color:var(--muted);margin-top:3px}
+.care{display:flex;gap:10px;background:var(--warn-bg);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);border-radius:12px;padding:11px 14px;font-size:13.5px;margin-top:14px}
+.care b{color:var(--warn);white-space:nowrap}
+.src{font-size:11.5px;color:var(--muted);margin-top:10px}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+.pill.good{background:var(--good-bg);color:var(--good)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:5px 12px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+/* charts */
+.hbar{display:flex;flex-direction:column;gap:7px}
+.hrow{display:grid;grid-template-columns:minmax(100px,42%) 1fr auto;gap:10px;align-items:center;font-size:12.5px;cursor:default}
+.hl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;color:var(--ink);word-break:break-word}
+.ht{height:12px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.ht i{display:block;height:100%;border-radius:0 4px 4px 0;min-width:2px}
+.hv{font-variant-numeric:tabular-nums;font-weight:700;min-width:48px;text-align:right}
+.hrow:hover .ht i{filter:brightness(1.15)}
+.cols{display:flex;align-items:flex-end;gap:10px;height:190px;padding-top:22px}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;align-items:center;cursor:default}
+.col .bar{width:min(100%,64px);border-radius:5px 5px 0 0;background:var(--c,var(--vol));min-height:2px}
+.col .cv{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:4px;white-space:nowrap}
+.col .cl{font-size:11.5px;color:var(--muted);margin-top:6px;text-align:center;line-height:1.2;min-height:28px}
+.col.dim .bar{opacity:.35}.col:hover .bar{filter:brightness(1.15)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+svg text{font-family:var(--f-text);fill:var(--muted);font-size:11px}
+svg .gl{stroke:var(--line);stroke-width:1}
+svg .hit{fill:transparent}
+svg .hg .xl{opacity:0;stroke:var(--muted);stroke-dasharray:3 3}
+svg .hg:hover .xl{opacity:1}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th{font-size:11.5px;text-align:left;color:var(--muted);font-weight:700;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th[data-sort]{cursor:pointer;user-select:none}th[data-sort]:hover{color:var(--ink)}
+td{padding:7px 10px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right}
+tr.tot td{font-weight:800;border-top:2px solid var(--line)}
+tbody tr:hover td{background:var(--surface-2)}
+/* hero */
+.hero{background:linear-gradient(135deg,#0a4f5e,#0b7285 55%,#1f3a6e);color:#fff;border-radius:18px;padding:34px clamp(20px,4vw,44px);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;box-shadow:var(--shadow)}
+.hero h1{font-size:clamp(30px,4.4vw,50px);letter-spacing:-.025em}
+.hero p{color:#d6eef3;max-width:56ch;font-size:16.5px;margin:12px 0 20px}
+.hero .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+.hero .btn.pri{background:#fff;color:#0a4f5e;border-color:#fff}
+.hstats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hstats div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:12px 14px}
+.hstats b{display:block;font-family:var(--f-num);font-size:26px;letter-spacing:-.02em}
+.hstats span{font-size:12px;color:#cfe9ee}
+.find{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);transition:transform .15s,border-color .15s}
+.find:hover{transform:translateY(-2px);border-color:var(--brand)}
+.find .big{font-family:var(--f-num);font-size:30px;font-weight:700;letter-spacing:-.02em;color:var(--c,var(--vol));line-height:1.1}
+.find p{margin:0;font-size:13.5px;color:var(--ink)}
+.find small{color:var(--muted);font-size:11.5px;margin-top:auto}
+.h2{font-size:20px;margin:30px 0 12px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.chk:last-child{border:0}.chk span:last-child{flex:1;min-width:0}
+/* pipeline */
+.flow{display:flex;gap:8px;flex-wrap:wrap}
+.step{flex:1;min-width:130px;background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;text-align:left}
+.step[aria-pressed="true"]{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 20%,transparent)}
+.step b{display:block;font-family:var(--f-num);font-size:15px}.step small{color:var(--muted);font-size:11.5px}
+.step .n{font-family:var(--f-num);font-size:12px;color:var(--brand);font-weight:700}
+.detail{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:12px}
+.detail ul{margin:8px 0 0;padding-left:18px}.detail li{margin:3px 0}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;background:var(--surface-2);padding:2px 6px;border-radius:5px}
+.cmd{display:flex;gap:8px;align-items:center;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;overflow-x:auto}
+.cmd span{flex:1;white-space:nowrap}
+.cmd .btn{padding:3px 9px;font-size:12px;background:var(--surface);color:var(--ink)}
+/* schema */
+.schema{width:100%;height:auto;display:block}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5;rx:8}
+.node text{font-size:14.5px;fill:var(--ink);font-weight:600;text-anchor:middle}
+.node{cursor:pointer}.node:hover rect,.node.sel rect{stroke:var(--brand);stroke-width:2.5}
+.node.fact rect{fill:var(--brand);stroke:var(--brand)}.node.fact text{fill:var(--brand-ink)}
+.node.bridge rect{fill:var(--surface-2)}.node.off rect{stroke-dasharray:5 4}
+.edge{stroke:var(--chg);stroke-width:1.5;fill:none}
+.cols-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cols-list span{font-size:12px;background:var(--surface-2);padding:3px 9px;border-radius:99px}
+/* misc */
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{border:1px solid var(--line);background:var(--surface);padding:4px 11px;border-radius:99px;font-size:12.5px;cursor:pointer;font-weight:600}
+.chips button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.inp{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:8px 12px;width:100%}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.field label{font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.field label output{font-family:var(--f-num);color:var(--brand)}
+.field small{color:var(--muted);font-size:12px}
+input[type=range]{width:100%;accent-color:var(--brand)}
+.res{font-family:var(--f-num);font-size:clamp(24px,3vw,34px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+details.q{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 16px;margin-bottom:8px}
+details.q summary{cursor:pointer;padding:13px 0;font-weight:700;list-style:none;display:flex;gap:10px;justify-content:space-between}
+details.q summary::after{content:"+";color:var(--brand);font-weight:800}details.q[open] summary::after{content:"–"}
+details.q div{padding:0 0 14px;color:var(--ink)}
+.tip{position:fixed;z-index:200;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 10px;border-radius:7px;white-space:pre;max-width:320px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:none}
+.overlay{position:fixed;inset:0;z-index:100;display:none}
+.overlay.on{display:block}
+.overlay.pres.on{display:flex}
+.pres{background:linear-gradient(135deg,#072f3a,#0b5566 60%,#1b2f5e);color:#fff;flex-direction:column;padding:max(22px,env(safe-area-inset-top,0px)) max(28px,env(safe-area-inset-right,0px)) max(22px,env(safe-area-inset-bottom,0px)) max(28px,env(safe-area-inset-left,0px))}
+.pres .pt{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#b9dde5}
+.pres .pb{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:980px;margin:0 auto;width:100%;min-height:0;overflow:auto}
+.pres h2{font-size:clamp(28px,5vw,54px);letter-spacing:-.025em}
+.pres .big{font-family:var(--f-num);font-size:clamp(40px,8vw,96px);font-weight:700;letter-spacing:-.04em;line-height:1;margin:14px 0;color:#7fe0ee}
+.pres p,.pres li{font-size:clamp(16px,2vw,22px);color:#d9eef3;max-width:62ch}
+.pres ul{padding-left:22px}
+.pres .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.pres .trio div{background:rgba(255,255,255,.1);border-radius:14px;padding:14px 16px}
+.pres .trio b{display:block;font-family:var(--f-num);font-size:clamp(24px,4vw,40px);color:#7fe0ee}
+.pres .trio span{font-size:13px;color:#cfe9ee}
+.pres .pf{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dots{display:flex;gap:6px}.dots i{width:22px;height:4px;border-radius:2px;background:rgba(255,255,255,.25)}.dots i.on{background:#7fe0ee}
+.pres .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+.srch{background:rgba(5,20,26,.55);display:none;padding-top:12vh;padding-inline:16px}
+.srch.on{display:block}
+.sbox{max-width:620px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+.sbox input{border:0;border-bottom:1px solid var(--line);width:100%;padding:16px 18px;font-size:16px;background:transparent;outline:none}
+.sres{max-height:50vh;overflow:auto}
+.sres a{display:block;padding:10px 18px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line)}
+.sres a:hover,.sres a.act{background:var(--surface-2)}.sres small{color:var(--muted);display:block}
+.foot{color:var(--muted);font-size:12px;margin-top:36px;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:1100px){.g5{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){
+  .app{display:block}
+  .rail{position:fixed;z-index:80;left:0;top:0;bottom:0;height:auto;width:280px;max-width:86vw;transform:translateX(-102%);transition:transform .2s;padding-top:calc(18px + env(safe-area-inset-top,0px))}
+  .rail.open{transform:none;box-shadow:0 0 0 100vmax rgba(5,20,26,.5)}
+  .top .menu{display:inline-flex}
+  .hero,.g21,.g12,.g2{grid-template-columns:minmax(0,1fr)}
+  .page{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .top{padding:10px 16px}
+}
+@media (max-width:560px){.crumb{display:none}.top{justify-content:space-between}.g3,.g4,.g5{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hrow{grid-template-columns:minmax(80px,42%) 1fr auto}.pres .trio{grid-template-columns:1fr}.kbd{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="i18n/rtl.css">
+<script src="i18n/ar.js"></script>
+<script src="i18n/i18n.js"></script>
+</head><body>
+<div class="app">
+  <aside class="rail" id="rail" aria-label="Main navigation">
+    <div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8 11h6M11 8v6"/></svg></div><div><b>CareLens</b><small>Decision Hub</small></div></div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <div class="main">
+    <div class="top">
+      <button class="btn menu" id="menu" aria-label="Open menu">Menu</button>
+      <div class="crumb" id="crumb">CareLens</div>
+      <button class="btn" id="srchBtn" aria-label="Search">Search <span class="kbd">Ctrl K</span></button>
+      <button class="btn pri" id="presBtn">Start tour</button>
+      <button class="btn" id="langBtn" data-no-i18n aria-label="Switch language">العربية</button>
+      <button class="btn" id="themeBtn" aria-label="Switch light or dark theme">Theme</button>
+    </div>
+    <main class="page" id="page" tabindex="-1"></main>
+  </div>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="overlay pres" id="pres" role="dialog" aria-label="Guided tour"></div>
+<div class="overlay srch" id="srch" role="dialog" aria-label="Search"><div class="sbox"><input id="sq" type="search" placeholder="Search pages, metrics, questions…" autocomplete="off" aria-label="Search"><div class="sres" id="sres"></div></div></div>
+<script>
+"use strict";
+/* ===================== DATA (aggregates published in the CareLens Power BI report, deck and notebooks) ===================== */
+const D={
+ years:[2018,2019,2020,2021],
+ disch:[2335280,2321721,2032994,2123752],
+ charges:[126292033113,138083290133,135899733275,155186055599],
+ costs:[38757356339,41912970948,40670819110,46638880978],
+ avgCost:[16596,18053,20005,21961], los:[5.4,5.4,5.6,5.8], emerg:[58.8,59.9,61.6,62.7], proc:[69.6,68.9,71.4,72.7], neo:[9.2,9.2,10.0,9.7],
+ tot:{disch:8813747,charges:555461112120,costs:167980027375,avgCost:19059,los:5.6,emerg:60.7,proc:70.6,neo:9.5},
+ raw:{rows:8879937,cols:33}, facilities:205,
+ topFac:[["Mount Sinai Hospital",206000],["North Shore University Hospital",197000],["New York-Presbyterian Hosp. (1)",181000],["New York-Presbyterian Hosp. (2)",169000],["Long Island Jewish Medical Ctr",166000],["NYU Langone Hospitals",164000],["Strong Memorial Hospital",163000],["Montefiore Medical Center",161000],["Albany Medical Center Hosp.",155000]],
+ gapFac:[["NYU Langone Hospitals",17.7],["New York-Presbyterian Hosp. (1)",17.0],["North Shore University Hosp.",16.0],["Mount Sinai Hospital",16.0],["Westchester Medical Center",15.3],["Montefiore Medical Center",15.2],["New York-Presbyterian Hosp. (2)",13.5],["NYU Langone Hospital-Long Island",13.1]],
+ facType:[["Hospital",19236],["(Blank)",14322],["Hospital Extension Clinic",12980],["Primary Care Hospital - Critical Access",8998],["Rural Emergency Hospital",4438],["Off-Campus Emergency Dept.",3983]],
+ payerTbl:[["Blue Cross/Blue Shield",962370,15913,29.1],["Department of Corrections",6625,17622,30.2],["Federal/State/Local/VA",67970,14330,34.6],["Managed Care, Unspecified",193696,15119,29.8],["Medicaid",2566381,17211,32.6],["Medicare",3492490,22126,29.5],["Miscellaneous/Other",97396,25427,30.0]],
+ dxCost:[["Septicemia",17.0],["Liveborn",6.4],["Heart failure",5.2],["Coronavirus disease 2019",4.7],["Osteoarthritis",4.5],["Schizophrenia spectrum",4.0],["Spondylopathies/spondyloarthropathy",3.5],["Diabetes mellitus with complication",3.5],["Acute myocardial infarction",3.5],["Cerebral infarction",2.9]],
+ losBand:[["1 day",1450000],["2-3 days",3430000],["4-7 days",2280000],["8-14 days",1040000],["15+ days",610000]],
+ losAdm:[["Trauma",6.4],["Not available",6.3],["Urgent",6.2],["Emergency",6.0],["Elective",4.6],["Newborn",3.6]],
+ dispo:[["Home or self care",5760000],["Home w/ home health services",1270000],["Skilled nursing home",800000],["Expired",240000],["Left against medical advice",210000],["Inpatient rehabilitation facility",150000],["Short-term hospital",150000],["Hospice - home",50000]],
+ losFac:[["Henry J. Carter Specialty Hospital",55.7],["Blythedale Children's Hospital",52.0],["Calvary Hospital Inc",23.5],["St. Peter's Addiction Recovery Ctr",19.0],["Crouse Hospital - Commonwealth",18.7],["Winifred Masterson Burke Rehab",17.0],["Samaritan Hospital - St. Mary's",16.2],["New York-Presbyterian Westchester",16.2],["Helen Hayes Hospital",15.4],["St. Joseph's MC - St. Vincent",14.5]],
+ expired:{rows:[["Elective",1.0,1.0,1.2,1.2,1.1],["Emergency",2.7,2.7,4.6,3.9,3.4],["Newborn",0.2,0.2,0.2,0.2,0.2],["Not available",1.2,1.5,2.5,5.1,3.2],["Trauma",5.0,4.7,6.2,5.6,5.3],["Urgent",2.1,2.1,3.1,3.2,2.6],["All admissions",2.1,2.2,3.5,3.0,2.7]]},
+ age:[["0 to 17",1200000],["18 to 29",820000],["30 to 49",1700000],["50 to 69",2490000],["70 or older",2590000]],
+ race:[["White",4870000],["Other race",2250000],["Black/African American",1600000],["Multi-racial",90000]],
+ eth:[["Not Spanish/Hispanic",6870000],["Spanish/Hispanic",1270000],["Unknown",640000],["Multi-ethnic",30000]],
+ payer:[["Medicare",3490000],["Medicaid",2570000],["Private health insurance",1270000],["Blue Cross/Blue Shield",960000],["Managed care, unspecified",190000],["Self-pay",150000],["Miscellaneous/other",100000],["Federal/State/Local/VA",70000],["Department of Corrections",10000]],
+ zip3:[["112",1090000],["104",820000],["117",720000],["100",590000],["113",440000],["114",340000],["115",340000],["142",250000],["Out of State",240000],["146",230000]],
+ dxVol:[["Liveborn",809000],["Septicemia",548000],["Heart failure",246000],["Osteoarthritis",219000],["Alcohol-related disorders",182000],["Diabetes mellitus with complication",167000],["Schizophrenia spectrum",161000],["Complications specified during childbirth",160000],["Coronavirus disease 2019",153000]],
+ dxCase:[["Leukemia - acute lymphoid",116201],["Leukemia - acute myeloid",103573],["Short gestation; low birth weight",82882],["Scoliosis and other postprocedural",80423],["Chronic rheumatic heart disease",71299],["Tuberculosis",70025],["Respiratory distress syndrome",69315],["Spinal cord injury",66906],["Arterial dissections",66606]],
+ procVol:[["Spontaneous vaginal delivery",473000],["Cesarean section",276000],["Vaccinations",239000],["Administration of T…",175000],["Circumcision",173000],["Non-invasive ventilation",167000],["Transfusion of blood",149000],["Administration of A…",146000],["Substance use detoxification",136000],["Venous and arterial…",129000]],
+ sev:[["Minor",2660000,9777,3],["Moderate",3250000,14525,5],["Major",2060000,22995,7],["Extreme",840000,56167,14]],
+ drgVol:[["Neonate, birth weight…",703000],["Vaginal delivery",526000],["Septicemia & dissemination",486000],["Cesarean section with…",265000],["Heart failure",241000],["Major respiratory infection",188000],["Schizophrenia",135000],["Other pneumonia",126000],["Cardiac arrhythmia",110000],["Kidney & urinary tract…",109000]],
+ drgCost:[["Septicemia & dissemination",12.1],["Vaginal delivery",4.1],["Heart failure",3.9],["Major respiratory infection",3.9],["Schizophrenia",3.5],["Cesarean section without…",3.4],["Tracheostomy with MV >96h (1)",3.1],["Tracheostomy with MV >96h (2)",3.1],["Infectious & parasitic…",3.0],["Percutaneous cardiac interv.",2.8]],
+ mdcExt:[["Infectious & parasitic diseases",40.0],["Human immunodeficiency virus",31.4],["Multiple significant trauma",26.7],["Diseases & disorders (group 4)",21.0],["Myeloproliferative diseases",16.6],["Injuries, poisonings & toxic effects",16.4]],
+ cntyDis:[["New York",1440000],["Kings",850000],["Nassau",740000],["Bronx",680000],["Queens",660000],["Suffolk",630000],["Erie",470000],["Westchester",470000]],
+ cntyCost:[["New York",45.8],["Kings",17.3],["Bronx",14.7],["Nassau",13.6],["Suffolk",11.1],["Queens",10.8],["Westchester",9.8],["Erie",7.1]],
+ region:[["Metropolitan Area Region (1)",3830000],["Metropolitan Area Region (2)",1370000],["Metropolitan Area Region (3)",950000],["Central New York Regional",710000],["Capital District Regional",620000],["Western Regional Office (1)",610000],["Western Regional Office (2)",590000]],
+ facChg:[["New York-Presbyterian Hosp. (1)",24.6],["NYU Langone Hospitals",23.4],["Mount Sinai Hospital",22.3],["New York-Presbyterian Hosp. (2)",19.9],["North Shore University Hosp.",19.9],["Montefiore Medical Center",18.9],["Westchester Medical Center",18.7],["NYU Langone Hospital-Long Island",16.4],["Long Island Jewish Medical Ctr",14.0]],
+ quality:{unmapped:147669,noOpen:144,noLoc:2,after:2},
+ own:[["Not for Profit Corporation",173,7286856,17994,5.4],["Municipality",12,633533,27957,6.7],["Public Benefit Corporation",10,393324,21429,6.6],["State",7,339125,25048,6.0],["County",2,13240,8570,3.9]],
+ ops:[["NYC Health and Hospitals",12],["The New York and Presbyterian",7],["Westchester County Health",7],["NYU Langone Hospitals",5],["State University of New York",5],["Kaleida Health",4],["Montefiore Medical Center",4],["Long Island Jewish Medical",3],["Samaritan Hospital of Troy",3],["St Johns Riverside Hospital",3]],
+ coops:[["Northwell Healthcare, Inc.",16],["Northwell Quality Partners",11],["Montefiore Health System",10],["Mount Sinai Hospitals Group",7],["Rochester Regional Health",7],["Trinity Health Corporation",7],["Catholic Health System",6],["St. Peter's Health Partners",6],["Albany Med Health System",5],["Bassett Healthcare Network",5]],
+ opTbl:[["NYC Health and Hospitals Corp.",12,633533,27957,6.7],["The New York and Presbyterian Hospital",7,632685,30890,6.0],["NYU Langone Hospitals",5,468388,27392,4.8],["Montefiore Medical Center",4,330803,20130,5.7],["State University of New York",5,297382,24243,5.7],["Long Island Jewish Medical Center",3,266362,16127,5.6]],
+ neoD:{n:[215000,214000,203000,205000],total:837000,los:3.8,losOther:5.7,cost:8557,costOther:20161,chg:34001,chgOther:66067,exp:0.2,
+  fac:[["Mount Sinai Hospital",30000],["Maimonides Medical Center",27000],["North Shore University Hospital",26000],["New York-Presbyterian Hosp. (1)",23000],["NYU Langone Hospitals",23000],["Mount Sinai West",21000],["NYU Langone Hospital-Long Island",20000],["New York-Presbyterian Hosp. (2)",19000],["New York-Presbyterian Brooklyn",19000],["Lenox Hill Hospital",16000]],
+  sev:[["Minor",585000],["Moderate",175000],["Major",68000],["Extreme",9000]],
+  pay:[["Medicaid",406000],["Private health insurance",202000],["Blue Cross/Blue Shield",158000],["Managed care, unspecified",32000],["Self-pay",28000],["Federal/State/Local/VA",8000]]},
+ yoy:{d:4.5,c:14.2,k:14.7,los:0.12}, scen:{d:2220000,k:53.5,flat:2120000},
+ facSwing:[["Bellevue Hospital Center",21872,26504,21.2],["Huntington Hospital",16863,19819,17.5],["Kingsbrook Jewish Medical Village",6246,3350,-46.4],["Lenox Hill Hospital",28942,32607,12.7],["Long Island Jewish Medical Center",37478,40765,8.8],["NY-Presbyterian - Weill Cornell",36821,42368,15.1],["North Shore University Hospital",45289,49300,8.9],["NYU Langone Hospital-Long Island",32552,35442,8.9]],
+ dxYear:[["Heart failure",65991,67028,53343,59644],["Diabetes mellitus with complication",42897,44246,38963,41021],["Alcohol-related disorders",48164,51604,41989,40635],["Complications specified during childbirth",40079,40412,38892,40859],["Cardiac dysrhythmias",38001,39234,30464,34278],["Coronavirus disease 2019",null,null,69778,83374]],
+ ml:{train:8725609,test:88138,mae:2.621,med:1.061,rmse:6.260,r2:0.408,bMae:3.573,bMed:2.0,bRmse:8.365,bR2:-0.058,
+  curve:[[200,2.65697],[400,2.64453],[600,2.64044],[800,2.63746],[1000,2.635],[1200,2.63302],[1400,2.63158],[1500,2.63123]],
+  feats:{"Patient":["Age group","Gender","Race","Ethnicity","Birth weight","Is neonate"],"Hospital":["County","Service area"],"Admission & payer":["Type of admission","Emergency department indicator","Primary payer","Has secondary insurance"],"Clinical":["APR-DRG code","Procedure group","Severity of illness","Risk of mortality"]}},
+ dq:{files:[2352807,2339462,2052408,2135260],dropFac:37722,dupes:26022,dup2:55}
+};
+D.dq.dupes=26026;
+/* ===================== helpers ===================== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F={int:n=>Math.round(n).toLocaleString('en-US'),k:n=>Math.round(n/1e3).toLocaleString('en-US')+'K',m:(n,d=2)=>(n/1e6).toFixed(d)+'M',bn:(n,d=1)=>'$'+(n/1e9).toFixed(d)+'bn',bnr:(n,d=1)=>'$'+n.toFixed(d)+'bn',usd:n=>'$'+Math.round(n).toLocaleString('en-US'),pct:(n,d=1)=>n.toFixed(d)+'%',d1:n=>n.toFixed(1),days:n=>n.toFixed(1)+' d',sg:(n,d=1)=>(n>=0?'+':'')+n.toFixed(d)+'%'};
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const kpi=(l,v,s,c)=>`<div class="kpi" style="--c:var(${c||'--vol'})"><div class="l">${l}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
+const card=(t,body,sub,cls)=>`<section class="card ${cls||''}"><h3>${t}</h3>${sub?`<div class="sub">${sub}</div>`:''}${body}</section>`;
+const care=t=>`<div class="care"><b>Read with care</b><span>${t}</span></div>`;
+const srcl=t=>`<div class="src">Source: ${t}</div>`;
+function hbar(items,o={}){const f=o.fmt||F.int,mx=o.max||Math.max(...items.map(i=>i[1]));
+ return `<div class="hbar">`+items.map(i=>`<div class="hrow" data-tip="${esc(i[0])}\n${f(i[1])}${o.tipx?o.tipx(i):''}"><span class="hl" title="${esc(i[0])}">${esc(i[0])}</span><span class="ht"><i style="width:${(i[1]/mx*100).toFixed(1)}%;background:var(${o.color||'--vol'})"></i></span><span class="hv">${f(i[1])}</span></div>`).join('')+`</div>`}
+function colsChart(items,o={}){const f=o.fmt||F.int,mx=o.max||Math.max(...items.map(i=>i[1]));
+ return `<div class="cols">`+items.map((i,x)=>`<div class="col ${o.hi!=null&&o.hi!==x?'dim':''}" data-tip="${esc(i[0])}\n${f(i[1])}"><span class="cv">${f(i[1])}</span><div class="bar" style="height:${(i[1]/mx*100*.86).toFixed(1)}%;--c:var(${i[2]||o.color||'--vol'})"></div><span class="cl">${esc(i[0])}</span></div>`).join('')+`</div>`}
+function lineChart(labels,series,o={}){const W=620,H=o.h||230,L=o.l||66,R=o.r||96,T=16,B=28,f=o.fmt||F.int;
+ const all=series.flatMap(s=>s.v.filter(v=>v!=null));let lo=o.min!=null?o.min:Math.min(...all),hi=o.max!=null?o.max:Math.max(...all);const pad=(hi-lo)*.12||1;if(o.min==null)lo-=pad;if(o.max==null)hi+=pad;
+ const x=i=>L+(W-L-R)*(labels.length===1?.5:i/(labels.length-1)),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+ let g='';for(let t=0;t<=3;t++){const v=lo+(hi-lo)*t/3;g+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${o.yf?o.yf(v):f(v)}</text>`}
+ labels.forEach((l,i)=>g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${l}</text>`);
+ series.forEach(s=>{const pts=s.v.map((v,i)=>v==null?null:[x(i),y(v)]).filter(Boolean);g+=`<path d="M${pts.map(p=>p.join(',')).join('L')}" fill="none" stroke="var(${s.c})" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  s.v.forEach((v,i)=>{if(v!=null)g+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(${s.c})" stroke="var(--surface)" stroke-width="2"/>`});
+  const last=s.v.map((v,i)=>v!=null?i:-1).filter(i=>i>=0).pop();if(series.length>1&&o.direct!==false)g+=`<text x="${x(last)+10}" y="${y(s.v[last])+4}" style="fill:var(--ink);font-weight:700">${esc(s.n)}</text>`;
+  else if(series.length===1&&o.vals!==false)s.v.forEach((v,i)=>{if(v!=null)g+=`<text x="${x(i)}" y="${y(v)-10}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${f(v)}</text>`})});
+ labels.forEach((l,i)=>{const bw=(W-L-R)/Math.max(1,labels.length-1);const tip=`${l}\n`+series.map(s=>`${s.n}: ${s.v[i]==null?'–':f(s.v[i])}`).join('\n');
+  g+=`<g class="hg"><line class="xl" x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H-B}"/><rect class="hit" data-tip="${esc(tip)}" x="${x(i)-bw/2}" y="${T}" width="${bw}" height="${H-T-B}"/></g>`});
+ const leg=series.length>1?`<div class="legend">${series.map(s=>`<span><i style="background:var(${s.c})"></i>${esc(s.n)}</span>`).join('')}</div>`:'';
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.alt||'Line chart')}" style="width:100%;height:auto">${g}</svg>${leg}`}
+const TB={};let tbN=0;
+function table(cols,rows,o={}){const id=o.id||('t'+(++tbN));TB[id]={cols,rows,sort:o.sort||null,total:o.total};return `<div class="tbl" id="${id}">${tableInner(id)}</div>`}
+function tableInner(id){const t=TB[id];let rows=[...t.rows];if(t.sort){const[k,dir]=t.sort;rows.sort((a,b)=>{const A=a[k],B=b[k];return (typeof A==='number'?A-B:String(A).localeCompare(String(B)))*dir})}
+ return `<table><thead><tr>${t.cols.map((c,i)=>`<th data-sort="${i}" data-t="${id}" class="${c.n?'n':''}" aria-sort="${t.sort&&t.sort[0]===i?(t.sort[1]>0?'ascending':'descending'):'none'}">${c.l}${t.sort&&t.sort[0]===i?(t.sort[1]>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${t.cols.map((c,i)=>`<td class="${c.n?'n':''}">${c.f?c.f(r[i],r):esc(r[i])}</td>`).join('')}</tr>`).join('')}${t.total?`<tr class="tot">${t.total.map((v,i)=>`<td class="${t.cols[i].n?'n':''}">${v}</td>`).join('')}</tr>`:''}</tbody></table>`}
+function copy(text,btn){const done=()=>{if(btn){const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1400)}};
+ try{navigator.clipboard.writeText(text).then(done,fb)}catch(e){fb()}
+ function fb(){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();try{document.execCommand('copy');done()}catch(e){}t.remove()}}
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const S={year:'all',insight:{}};
+/* ===================== INSIGHT PAGES ===================== */
+const yi=()=>S.year==='all'?-1:D.years.indexOf(+S.year);
+function yearSeg(){return `<div class="tools"><span class="pill">Year</span><div class="seg" role="group" aria-label="Year filter">${['all',...D.years].map(y=>`<button data-year="${y}" aria-pressed="${String(S.year)===String(y)}">${y==='all'?'All years':y}</button>`).join('')}</div></div>`}
+function head(q,t,p){return `<div class="ph"><div class="q">${q}</div><h1>${t}</h1><p>${p}</p></div>`}
+const allYrs=`<span class="pill">All years 2018 to 2021</span>`;
+
+function pExec(){const i=yi(),A=i<0;const g=k=>A?D.tot[k]:D[k][i];
+ const prev=(k)=>i>0?D[k][i-1]:null;const gr=(k)=>prev(k)?((D[k][i]/prev(k)-1)*100):null;
+ const sub=(k)=>{const v=gr(k);return v==null?(A?'2018 to 2021':'first year in data'):`${F.sg(v)} vs ${D.years[i-1]}`};
+ const top5=sum(D.topFac.slice(0,5).map(x=>x[1]))/D.tot.disch*100;
+ return head('Executive overview','How large is the inpatient system, and who carries the volume?','Eight headline numbers, the year-by-year path of volume and money, and the facilities that handle the most discharges.')+yearSeg()+
+ `<div class="grid g4">${kpi('Discharges',F.m(g('disch')),sub('disch'))}${kpi('Total charges',F.bn(g('charges')),sub('charges'),'--chg')}${kpi('Total costs',F.bn(g('costs')),sub('costs'),'--cost')}${kpi('Avg cost per discharge',F.usd(g('avgCost')),sub('avgCost'),'--cost')}</div>
+ <div class="grid g4" style="margin-top:14px">${kpi('Avg length of stay',g('los').toFixed(1)+' days',A?'':sub('los'),'--los')}${kpi('Emergency share',F.pct(g('emerg')),'')}${kpi('With a procedure',F.pct(g('proc')),'')}${kpi('Neonatal share',F.pct(g('neo')),'','--neo')}</div>
+ <div class="grid g21" style="margin-top:14px">${card('Discharges by year',colsChart(D.years.map((y,x)=>[y,D.disch[x]]),{fmt:v=>F.m(v),hi:i<0?null:i}),'2020 sits inside the pandemic period')}
+ ${card('Top facilities by discharges',hbar(D.topFac.slice(0,5),{fmt:F.k}),`Top 5 hold ${top5.toFixed(1)}% of all discharges`)}</div>
+ <div class="grid g2" style="margin-top:14px">${card('Charges vs costs by year ($ billions)',lineChart(D.years,[{n:'Charges',c:'--chg',v:D.charges.map(v=>v/1e9)},{n:'Costs',c:'--cost',v:D.costs.map(v=>v/1e9)}],{fmt:v=>'$'+v.toFixed(1)+'bn',min:0,alt:'Charges and costs by year'}))}
+ ${card('Case mix by year (% of discharges)',lineChart(D.years,[{n:'Emergency',c:'--los',v:D.emerg},{n:'Procedure',c:'--vol',v:D.proc},{n:'Neonatal',c:'--neo',v:D.neo}],{fmt:v=>v.toFixed(1)+'%',min:0,max:80,alt:'Case mix by year'}))}</div>
+ <div style="margin-top:14px">${card('Year summary',table([{l:'Year'},{l:'Discharges',n:1,f:F.int},{l:'Charges',n:1,f:F.bn},{l:'Costs',n:1,f:F.bn},{l:'Avg cost',n:1,f:F.usd},{l:'Avg stay',n:1,f:v=>v.toFixed(1)},{l:'Emergency %',n:1,f:v=>v.toFixed(1)},{l:'Procedure %',n:1,f:v=>v.toFixed(1)},{l:'Neonatal %',n:1,f:v=>v.toFixed(1)}],D.years.map((y,x)=>[y,D.disch[x],D.charges[x],D.costs[x],D.avgCost[x],D.los[x],D.emerg[x],D.proc[x],D.neo[x]]),{total:['Total',F.int(D.tot.disch),F.bn(D.tot.charges),F.bn(D.tot.costs),F.usd(D.tot.avgCost),'5.6','60.7','70.6','9.5']}),'Click a column heading to sort')}</div>`+
+ care('2020 is the pandemic year, so read trends with that in mind. Average cost per discharge rose every year, from $16,596 to $21,961.')+srcl('Power BI page 1, storytelling deck slide 11')}
+
+function pCost(){const gap=D.tot.charges-D.tot.costs;
+ return head('Cost and charges','Where do charges and costs diverge?','Charges are list prices. Costs are what care actually cost to deliver. The two differ a lot, and the gap is not the same everywhere.')+
+ `<div class="grid g4">${kpi('Total charges',F.bn(D.tot.charges),'list price','--chg')}${kpi('Total costs',F.bn(D.tot.costs),'','--cost')}${kpi('Charge-cost gap',F.bn(gap),'','--chg')}${kpi('Cost-to-charge ratio',F.pct(D.tot.costs/D.tot.charges*100),'costs as a share of charges','--cost')}</div>
+ <div class="grid g3" style="margin-top:14px">${card('Top facilities by charge-cost gap ($ bn)',hbar(D.gapFac,{fmt:F.bnr,color:'--chg'}))}
+ ${card('Avg cost per discharge by facility type',hbar(D.facType,{fmt:F.usd,color:'--cost'}),'Compare like with like')}
+ ${card('Top 10 diagnoses by total cost ($ bn)',hbar(D.dxCost,{fmt:F.bnr,color:'--cost'}))}</div>
+ <div style="margin-top:14px">${card('Payer: volume, cost and ratio',table([{l:'Payer'},{l:'Discharges',n:1,f:F.int},{l:'Avg cost',n:1,f:F.usd},{l:'Cost / charge',n:1,f:v=>v.toFixed(1)+'%'}],D.payerTbl,{sort:[1,-1]}),'Private health insurance and self-pay rows were not visible in the report capture; see the demographics page for their volumes')}</div>`+
+ care('Charges are list prices, not revenue. Hospitals ($19,236 per discharge) and critical access hospitals ($8,998) are different businesses. Rankings only include groups with at least 100 discharges.')+srcl('Power BI page 2, storytelling deck slide 12')}
+
+function pStay(){const ex=D.expired.rows;
+ return head('Length of stay and admission','Which pathways and groups drive bed-day pressure?','Stay length by admission pathway, how long patients are in beds, where they go next and which facilities have very long stays.')+
+ `<div class="grid g5">${kpi('Discharges',F.m(D.tot.disch),'')}${kpi('Avg stay',D.tot.los+' days','','--los')}${kpi('Emergency stay','5.9 days','','--los')}${kpi('Non-emergency stay','4.9 days','','--los')}${kpi('Recorded as expired','2.7%','of discharges','--bad')}</div>
+ <div class="grid g3" style="margin-top:14px">${card('Discharges by length-of-stay band',colsChart(D.losBand,{fmt:F.m}),'The 2 to 3 day band is the largest')}
+ ${card('Avg stay by type of admission (days)',hbar(D.losAdm,{fmt:F.d1,color:'--los'}))}
+ ${card('Top discharge dispositions',hbar(D.dispo,{fmt:F.m}))}</div>
+ <div class="grid g2" style="margin-top:14px">${card('Longest average stay by facility (days)',hbar(D.losFac,{fmt:F.d1,color:'--los'}),'Specialty, rehabilitation and long-term care sites')}
+ ${card('Share recorded as expired, by admission type and year',table([{l:'Admission'},{l:'2018',n:1},{l:'2019',n:1},{l:'2020',n:1},{l:'2021',n:1},{l:'Total',n:1}].map(c=>c),ex,{id:'expT'}).replace(/<td class="n">([\d.]+)<\/td>/g,(m,v)=>`<td class="n">${v}%</td>`),'Trauma is highest; 2020 and 2021 sit above 2018 and 2019')}</div>`+
+ care('Expired shares describe groups of discharges. They do not prove what caused them. Stays are capped at 120 days in the source ("120+").')+srcl('Power BI page 3, storytelling deck slide 13')}
+
+function pPeople(){const pr=D.payer;
+ return head('Patient demographics and payment','Who uses the system and who pays?','Age, race, ethnicity, home area and payer mix, with unknown and other groups kept visible.')+
+ `<div class="grid g4">${kpi('Discharges',F.m(D.tot.disch),'')}${kpi('Has a secondary payer','55.6%','of discharges','--cost')}${kpi('Avg cost per discharge',F.usd(D.tot.avgCost),'','--cost')}${kpi('Avg stay',D.tot.los+' days','','--los')}</div>
+ <div class="grid g3" style="margin-top:14px">${card('Discharges by age group',colsChart(D.age,{fmt:F.m}),'70 or older and 50 to 69 are about 58% together')}
+ ${card('Discharges by race',hbar(D.race,{fmt:F.m}))}${card('Discharges by ethnicity',hbar(D.eth,{fmt:F.m}))}</div>
+ <div class="grid g2" style="margin-top:14px">${card('Discharges by primary payer',hbar(pr,{fmt:F.m,color:'--cost'}))}${card('Top 10 patient ZIP-3 areas',hbar(D.zip3,{fmt:F.m}),'First 3 digits of the patient ZIP code')}</div>`+
+ care('These are descriptions, not causes of cost or stay. Unknown and Other categories are shown, not dropped.')+srcl('Power BI page 4, storytelling deck slide 14')}
+
+function pClinical(){
+ return head('Diagnosis and procedure','Which conditions and procedures drive demand and cost?','Volume and money tell different stories. Switch the ranking to see how the leaders change.')+
+ `<div class="tools"><span class="pill">Rank diagnoses by</span><div class="seg" id="dxSeg" role="group">${[['vol','Discharges'],['cost','Total cost'],['case','Cost per case']].map((b,i)=>`<button data-dx="${b[0]}" aria-pressed="${(S.dx||'vol')===b[0]}">${b[1]}</button>`).join('')}</div></div>
+ <div class="grid g4">${kpi('Discharges',F.m(D.tot.disch),'')}${kpi('With a procedure','70.6%','')}${kpi('Avg cost per discharge',F.usd(D.tot.avgCost),'','--cost')}${kpi('Avg stay',D.tot.los+' days','','--los')}</div>
+ <div class="grid g2" style="margin-top:14px"><div id="dxChart">${dxCard()}</div>${card('Top 10 procedures by discharges',hbar(D.procVol,{fmt:F.k}),'Names shortened as in the source report')}</div>
+ <div style="margin-top:14px">${card('Top diagnoses by discharges, by year',table([{l:'Diagnosis'},{l:'2018',n:1,f:v=>v==null?'–':F.int(v)},{l:'2019',n:1,f:v=>v==null?'–':F.int(v)},{l:'2020',n:1,f:F.int},{l:'2021',n:1,f:F.int},{l:'Total',n:1,f:F.int}],D.dxYear.map(r=>[...r,sum(r.slice(1).filter(v=>v!=null))]),{sort:[5,-1]}),'COVID-19 first appears in 2020')}</div>`+
+ care('Rankings only include groups with at least 100 discharges. The volume leader (Liveborn) is not the cost leader (Septicemia, $17.0bn).')+srcl('Power BI page 5, storytelling deck slide 15')}
+function dxCard(){const m=S.dx||'vol';const cfg={vol:['Top diagnoses by discharges',D.dxVol,F.k,'--vol'],cost:['Top diagnoses by total cost ($ bn)',D.dxCost,F.bnr,'--cost'],case:['Top diagnoses by cost per case',D.dxCase,F.usd,'--cost']}[m];return card(cfg[0],hbar(cfg[1],{fmt:cfg[2],color:cfg[3]}),m==='case'?'Acute leukemias top the list':'')}
+
+function pSeverity(){
+ return head('Severity and clinical complexity','Which levels of illness explain the heaviest cost and stay?','Cost and stay climb steeply as severity rises. Neonatal and delivery groups lead on volume, infections on cost.')+
+ `<div class="grid g4">${kpi('Discharges',F.m(D.tot.disch),'')}${kpi('Extreme severity share','9.6%','0.84M discharges','--bad')}${kpi('Avg stay',D.tot.los+' days','','--los')}${kpi('Avg cost per discharge',F.usd(D.tot.avgCost),'','--cost')}</div>
+ <div class="grid g3" style="margin-top:14px">${card('Discharges by severity of illness',colsChart(D.sev.map(s=>[s[0],s[1]]),{fmt:F.m}))}
+ ${card('Average cost by severity',colsChart(D.sev.map(s=>[s[0],s[2]]),{fmt:F.usd,color:'--cost'}),'Extreme costs 5.7 times Minor')}
+ ${card('Average stay by severity (days)',colsChart(D.sev.map(s=>[s[0],s[3]]),{fmt:v=>v+' d',color:'--los'}),'Whole days as shown in the report')}</div>
+ <div class="grid g3" style="margin-top:14px">${card('Top APR-DRGs by discharges',hbar(D.drgVol,{fmt:F.k}))}${card('Top APR-DRGs by total cost ($ bn)',hbar(D.drgCost,{fmt:F.bnr,color:'--cost'}))}${card('Extreme-severity share by diagnostic category',hbar(D.mdcExt,{fmt:v=>v.toFixed(1)+'%',color:'--bad'}))}</div>`+
+ care('Severity and risk of mortality describe groups of discharges. They are not predictions for one patient.')+srcl('Power BI page 6, storytelling deck slide 16')}
+
+function pGeo(){const q=D.quality;
+ return head('Facility and geography','Where are demand, cost and long stays concentrated?','Compare volume with cost per case before calling a site high burden. The data-quality cards show what the facility numbers do not cover.')+
+ `<div class="grid g4">${kpi('Discharges',F.m(D.tot.disch),'')}${kpi('Facilities with discharges',D.facilities,'')}${kpi('Avg cost per discharge',F.usd(D.tot.avgCost),'','--cost')}${kpi('Avg stay',D.tot.los+' days','','--los')}</div>
+ <div class="grid g4" style="margin-top:14px">${kpi('No facility record',F.int(q.unmapped),'discharges not linked to a facility','--bad')}${kpi('No open date',q.noOpen,'facilities','--warn')}${kpi('No location',q.noLoc,'facilities','--warn')}${kpi('Opened after the period',q.after,'facilities','--warn')}</div>
+ <div class="grid g3" style="margin-top:14px">${card('Top counties by discharges',hbar(D.cntyDis,{fmt:F.m}))}${card('Top counties by total cost ($ bn)',hbar(D.cntyCost,{fmt:F.bnr,color:'--cost'}),'Bronx moves ahead of Nassau on cost')}${card('Discharges by regional office',hbar(D.region,{fmt:F.m}))}</div>
+ <div class="grid g2" style="margin-top:14px">${card('Top facilities by discharges',hbar(D.topFac,{fmt:F.k}))}${card('Top facilities by total charges ($ bn)',hbar(D.facChg,{fmt:F.bnr,color:'--chg'}))}</div>
+ <div class="card" style="margin-top:14px"><h3>One county, 16% of discharges, 27% of cost</h3><div class="sub">New York County</div><div class="grid g2"><div>${hbar([['Share of discharges',1440000/D.tot.disch*100],['Share of total cost',45.8e9/D.tot.costs*100]],{fmt:v=>v.toFixed(1)+'%',max:40})}</div><p style="margin:0;color:var(--muted)">1.44M of 8.81M discharges, but $45.8bn of $168.0bn in cost. Cost per case in this county is well above the system average.</p></div></div>`+
+ care('Facility totals will not equal the system total: 147,669 discharges have no facility record. Map bubbles in the report are sized by discharges.')+srcl('Power BI page 7, storytelling deck slide 17')}
+
+function pOwners(){const un=D.tot.disch-sum(D.own.map(r=>r[2]));
+ const rows=[...D.own,['No facility record',null,un,null,null]];
+ return head('Ownership and operators','How do ownership types and operators compare?','Volume, cost and stay by who owns and runs the facilities. Not-for-profits dominate on volume. Municipal facilities cost most per case.')+
+ `<div class="grid g4">${kpi('Operators',137,'')}${kpi('Cooperators',38,'')}${kpi('Operator-linked facilities',204,'')}${kpi('Not-for-profit share',F.pct(7286856/D.tot.disch*100,0),'of all discharges')}</div>
+ <div class="grid g3" style="margin-top:14px">${card('Facilities by ownership type',hbar(D.own.map(r=>[r[0],r[1]]),{fmt:F.int}))}${card('Top operators by facility count',hbar(D.ops,{fmt:F.int}))}${card('Top cooperators by linked facilities',hbar(D.coops,{fmt:F.int}))}</div>
+ <div class="grid g2" style="margin-top:14px">${card('Ownership: facilities, discharges, cost and stay',table([{l:'Ownership'},{l:'Facilities',n:1,f:v=>v==null?'–':v},{l:'Discharges',n:1,f:F.int},{l:'Avg cost',n:1,f:v=>v==null?'–':F.usd(v)},{l:'Avg stay',n:1,f:v=>v==null?'–':v.toFixed(1)}],rows,{total:['Total',204,F.int(D.tot.disch),F.usd(D.tot.avgCost),'5.6'],sort:[2,-1]}),'The last row is added by CareLens to reconcile to the system total')}
+ ${card('Top operators by discharges',table([{l:'Operator'},{l:'Facilities',n:1},{l:'Discharges',n:1,f:F.int},{l:'Avg cost',n:1,f:F.usd},{l:'Avg stay',n:1,f:v=>v.toFixed(1)}],D.opTbl,{sort:[2,-1]}))}</div>`+
+ care('Operator and cooperator rows overlap because one facility can have several, so do not add them up. The five ownership rows add to 8,666,078. The remaining 147,669 discharges have no facility record, which is why the report total reads 8,813,747.')+srcl('Power BI page 8, storytelling deck slide 18')}
+
+function pNeo(){const n=D.neoD;
+ return head('Neonatal care','Is neonatal care a small group with high intensity?','About one in ten discharges. On average each case is lighter than other care, with a small severe tail.')+
+ `<div class="grid g5">${kpi('Neonatal discharges','837K','','--neo')}${kpi('Share of all','9.5%','','--neo')}${kpi('Avg stay',n.los+' days','vs '+n.losOther+' other','--los')}${kpi('Avg cost',F.usd(n.cost),'vs '+F.usd(n.costOther)+' other','--cost')}${kpi('Expired share','0.2%','','--neo')}</div>
+ <div class="grid g3" style="margin-top:14px">${card('Neonatal discharges by year',colsChart(D.years.map((y,i)=>[y,n.n[i]]),{fmt:F.k,color:'--neo'}),'Between 203K and 215K a year')}
+ ${card('Average stay (days)',colsChart([['Neonate',n.los],['Non-neonate',n.losOther]],{fmt:F.d1,color:'--los'}))}
+ ${card('Average cost and charge per discharge',`<div class="legend" style="margin:0 0 6px"><span><i style="background:var(--cost)"></i>Avg cost</span><span><i style="background:var(--chg)"></i>Avg charge</span></div>`+colsChart([['Neonate cost',n.cost,'--cost'],['Neonate charge',n.chg,'--chg'],['Other cost',n.costOther,'--cost'],['Other charge',n.chgOther,'--chg']],{fmt:F.usd}))}</div>
+ <div class="grid g3" style="margin-top:14px">${card('Top facilities by neonatal discharges',hbar(n.fac,{fmt:F.k,color:'--neo'}))}${card('By severity of illness',colsChart(n.sev,{fmt:F.k,color:'--neo'}),'Mostly minor; 68K major and 9K extreme')}${card('By primary payer',hbar(n.pay,{fmt:F.k,color:'--neo'}),'Medicaid is the main payer')}</div>`+
+ care('On average neonatal care is lighter per case, not heavier. Birth weight exists in the warehouse but is not in the Power BI model, so it is not analysed here yet.')+srcl('Power BI page 9, storytelling deck slide 19')}
+
+function pTrends(){const I=a=>a.map(v=>v/a[0]*100);
+ return head('Trends and scenarios','What changed across the years, and what does it mean for planning?','Costs grew far faster than volume in 2021. The scenario cards repeat the latest growth once. They are planning scenarios, not forecasts.')+
+ `<div class="grid g4">${kpi('Discharges vs prior year','+4.5%','2021 vs 2020')}${kpi('Charges vs prior year','+14.2%','','--chg')}${kpi('Costs vs prior year','+14.7%','','--cost')}${kpi('Avg stay change','+0.12 d','','--los')}</div>
+ <div class="grid g3" style="margin-top:14px">${kpi('Costs if growth repeats','$53.5bn','one more year','--cost')}${kpi('Discharges if growth repeats','2.22M','')}${kpi('Next-year discharges, flat','2.12M','')}</div>
+ <div class="grid g2" style="margin-top:14px">${card('Volume, cost and cost per case, indexed (2018 = 100)',lineChart(D.years,[{n:'Avg cost / case',c:'--cost',v:I(D.avgCost)},{n:'Costs',c:'--chg',v:I(D.costs)},{n:'Discharges',c:'--vol',v:I(D.disch)}],{fmt:v=>v.toFixed(0),min:80,max:140,direct:true,alt:'Indexed trends',r:104}),'Cost per case rose every year; volume dipped in 2020')}
+ ${card('Average stay by year (days)',lineChart(D.years,[{n:'Avg stay',c:'--los',v:D.los}],{fmt:v=>v.toFixed(1),min:5,max:6,alt:'Average stay by year'}),'5.4 days in 2018 to 5.8 days in 2021')}</div>
+ <div style="margin-top:14px">${card('Largest facility changes, 2021 vs 2020 (min 100 discharges)',table([{l:'Facility'},{l:'Prior year',n:1,f:F.int},{l:'Latest year',n:1,f:F.int},{l:'Change',n:1,f:v=>`<span class="pill ${v<0?'bad':'good'}">${F.sg(v)}</span>`}],D.facSwing,{sort:[3,-1]}),'Click Change to sort. The data shows what changed, not why.')}</div>`+
+ care('With four years and 2020 inside a pandemic dip, scenarios are for planning conversations only. COVID-19 discharges: 69,778 in 2020 and 83,374 in 2021.')+srcl('Power BI page 10, storytelling deck slide 20')}
+/* ===================== OVERVIEW ===================== */
+function checks(){const T=D.tot,a=(n,ok,detail)=>({n,ok,d:detail});const near=(x,y,t)=>Math.abs(x-y)<=t;
+ return [
+ a('Yearly discharges add up to the system total',sum(D.disch)===T.disch,`${F.int(sum(D.disch))} = ${F.int(T.disch)}`),
+ a('Yearly charges add up to the total',near(sum(D.charges),T.charges,1e6),F.bn(sum(D.charges),2)),
+ a('Yearly costs add up to the total',near(sum(D.costs),T.costs,1e6),F.bn(sum(D.costs),2)),
+ a('Average cost = total cost ÷ discharges',Math.round(T.costs/T.disch)===T.avgCost,`${F.usd(T.costs/T.disch)} vs reported ${F.usd(T.avgCost)}`),
+ a('Cost-to-charge ratio is 30.2%',(T.costs/T.charges*100).toFixed(1)==='30.2',F.pct(T.costs/T.charges*100,2)),
+ a('Stay-length bands add up to the total',near(sum(D.losBand.map(x=>x[1])),T.disch,50000),F.m(sum(D.losBand.map(x=>x[1])))+' of 8.81M, rounded source'),
+ a('Severity groups add up to the total',near(sum(D.sev.map(x=>x[1])),T.disch,50000),F.m(sum(D.sev.map(x=>x[1])))),
+ a('Age groups add up to the total',near(sum(D.age.map(x=>x[1])),T.disch,50000),F.m(sum(D.age.map(x=>x[1])))),
+ a('Primary payers add up to the total',near(sum(D.payer.map(x=>x[1])),T.disch,60000),F.m(sum(D.payer.map(x=>x[1])))),
+ a('Neonatal years add up to 837K',sum(D.neoD.n)===D.neoD.total,F.int(sum(D.neoD.n))),
+ a('Neonatal severity groups add up to 837K',sum(D.neoD.sev.map(x=>x[1]))===D.neoD.total,F.int(sum(D.neoD.sev.map(x=>x[1])))),
+ a('Ownership rows plus unmapped = total',sum(D.own.map(r=>r[2]))+D.quality.unmapped===T.disch,`${F.int(sum(D.own.map(r=>r[2])))} + ${F.int(D.quality.unmapped)}`),
+ a('Top 5 facilities hold 10.4%',(sum(D.topFac.slice(0,5).map(x=>x[1]))/T.disch*100).toFixed(1)==='10.4',F.pct(sum(D.topFac.slice(0,5).map(x=>x[1]))/T.disch*100,2)),
+ a('2021 growth: discharges +4.5%',(D.disch[3]/D.disch[2]*100-100).toFixed(1)==='4.5',F.sg(D.disch[3]/D.disch[2]*100-100,2)),
+ a('2021 growth: costs +14.7%',(D.costs[3]/D.costs[2]*100-100).toFixed(1)==='14.7',F.sg(D.costs[3]/D.costs[2]*100-100,2)),
+ a('Four raw yearly files add up to raw rows',sum(D.dq.files)===D.raw.rows,F.int(sum(D.dq.files))),
+ a('Model beats the baseline',D.ml.mae<D.ml.bMae&&D.ml.r2>D.ml.bR2,`MAE ${D.ml.mae} vs ${D.ml.bMae}`)];}
+function pOverview(){const i=yi();const ck=checks(),okc=ck.filter(c=>c.ok).length;
+ const finds=[
+  ['16% vs 27%','New York County handles 16% of discharges but accounts for 27% of total cost ($45.8bn of $168.0bn).','geo','--cost','Facility and geography'],
+  ['30.2%','Costs are about 30% of charges: $168.0bn against $555.5bn. Charges are list prices, not revenue.','cost','--chg','Cost and charges'],
+  ['$9.8k → $56k','Average cost per case rises from Minor to Extreme severity, and stay from 3 to 14 days.','severity','--bad','Severity'],
+  ['+14.7% vs +4.5%','In 2021 costs grew more than three times faster than discharges.','trends','--cost','Trends'],
+  ['5.9 vs 4.9 days','Emergency discharges stay a full day longer than non-emergency ones.','stay','--los','Length of stay'],
+  ['Septicemia','Liveborn leads on volume (809K) but septicemia leads on cost ($17.0bn). Volume and cost are different problems.','clinical','--vol','Diagnosis']];
+ const idx=D.years.map((y,x)=>x);
+ return `<section class="hero"><div><div style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a9d8e1;font-weight:700">Team Skills Dynamix · DEPI Data Analytics</div><h1 style="margin-top:8px">From 8.8 million hospital discharges to decisions a manager can act on</h1><p>CareLens turns four years of New York State inpatient records into one place where demand, cost and capacity can be read in minutes. No code, no queries, no separate dashboard tool.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-act="present">Take the 3-minute tour</button><a class="btn" href="#exec">Explore the numbers</a><a class="btn" href="#case">See the case</a></div></div>
+ <div class="hstats"><div><b>8.81M</b><span>discharges, 2018 to 2021</span></div><div><b>$168.0bn</b><span>total cost of care</span></div><div><b>205</b><span>facilities</span></div><div><b>99.25%</b><span>of raw rows kept after cleaning</span></div></div></section>
+ <h2 class="h2">Six findings a manager can act on</h2><div class="grid g3">${finds.map(f=>`<a class="card find" href="#${f[2]}" style="--c:var(${f[3]})"><span class="big">${f[0]}</span><p>${f[1]}</p><small>${f[4]} →</small></a>`).join('')}</div>
+ <h2 class="h2">What was built</h2><div class="grid g4">
+  ${[['Data warehouse','4 layers: staging, bronze, silver, gold. A star schema with 13 dimensions, 2 bridges and 2 fact tables.','warehouse'],['One-command pipeline','New files load safely: duplicate guard, row-count checks, a lock and safe re-runs.','pipeline'],['66 shared measures','One definition for every KPI, used across all ten report pages.','metrics'],['Length-of-stay model','Error cut from 3.57 to 2.62 days against a simple baseline on 88,138 unseen cases.','model']].map(x=>`<a class="card find" href="#${x[2]}"><h3>${x[0]}</h3><p style="color:var(--muted)">${x[1]}</p><small>Open →</small></a>`).join('')}</div>
+ <div class="grid g2" style="margin-top:14px">${card('Cost per case is climbing faster than volume',lineChart(D.years,[{n:'Avg cost / case',c:'--cost',v:D.avgCost.map(v=>v/D.avgCost[0]*100)},{n:'Discharges',c:'--vol',v:D.disch.map(v=>v/D.disch[0]*100)}],{fmt:v=>v.toFixed(0),min:80,max:140,r:104,alt:'Indexed cost per case and discharges'}),'Indexed, 2018 = 100')}
+ <section class="card"><h3>Can these numbers be trusted?</h3><div class="sub">${okc} of ${ck.length} reconciliation checks pass live in this app</div><div style="display:flex;align-items:center;gap:14px;margin:6px 0 10px"><div class="res" style="color:var(--good)">${okc}/${ck.length}</div><div style="font-size:13.5px;color:var(--muted)">Totals, shares and growth rates are recomputed from the underlying figures every time the app opens.</div></div>${ck.slice(0,5).map(c=>`<div class="chk"><span class="pill ${c.ok?'good':'bad'}">${c.ok?'Pass':'Fail'}</span><span>${c.n}</span></div>`).join('')}<div style="margin-top:10px"><a class="btn" href="#quality">See all checks and data-quality steps</a></div></section></div>`}
+
+/* ===================== SCENARIO LAB ===================== */
+const SEG=[['Whole system',D.tot.disch,5.6,19059],['Extreme severity',840000,14,56167],['Major severity',2060000,7,22995],['Moderate severity',3250000,5,14525],['Minor severity',2660000,3,9777],['Neonatal',837000,3.8,8557],['Municipal facilities',633533,6.7,27957],['Public benefit facilities',393324,6.6,21429],['State facilities',339125,6.0,25048],['Not-for-profit facilities',7286856,5.4,17994]];
+function pLab(){return head('Scenario lab','What would a change be worth?','Pick a group, set an assumption, and see the effect in bed-days and dollars. Baselines are the real figures from the data. The assumptions are yours.')+
+ `<div class="grid g12"><section class="card"><h3>Shorter stays</h3><div class="sub">Baseline per year = four-year total ÷ 4</div>
+ <div class="field"><label for="lSeg">Group</label><select id="lSeg" class="inp">${SEG.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('')}</select></div>
+ <div class="field"><label for="lPct">Reduction in average stay <output id="oPct">5%</output></label><input id="lPct" type="range" min="0" max="20" step="0.5" value="5"><small>Percent fewer days per discharge.</small></div>
+ <div class="field"><label for="lSave">Share of a bed-day's average cost actually saved <output id="oSave">25%</output></label><input id="lSave" type="range" min="0" max="100" step="5" value="25"><small>Your assumption. Fixed hospital costs do not fall when a stay gets shorter, so this is usually well below 100%.</small></div></section>
+ <section class="card" id="lRes"></section></div>
+ <div class="grid g12" style="margin-top:14px"><section class="card"><h3>Next-year planning</h3><div class="sub">Starts from the 2021 figures</div>
+ <div class="field"><label for="gD">Discharge growth <output id="oGD">4.5%</output></label><input id="gD" type="range" min="-10" max="15" step="0.5" value="4.5"><small>Latest observed: +4.5%</small></div>
+ <div class="field"><label for="gC">Cost-per-discharge growth <output id="oGC">9.8%</output></label><input id="gC" type="range" min="-10" max="20" step="0.5" value="9.8"><small>Latest observed: about +9.8%</small></div></section>
+ <section class="card" id="gRes"></section></div>`+
+ care('These are what-if calculations on averages, not forecasts. With four years of data and 2020 inside a pandemic dip, use them to frame conversations.')}
+function labInit(){const calc=()=>{const s=SEG[+$('#lSeg').value],p=+$('#lPct').value/100,sv=+$('#lSave').value/100;
+ $('#oPct').textContent=(p*100).toFixed(1).replace('.0','')+'%';$('#oSave').textContent=(sv*100)+'%';
+ const n=s[1]/4,bd=n*s[2],freed=bd*p,cpb=s[3]/s[2],avoid=freed*cpb*sv;
+ $('#lRes').innerHTML=`<h3>${esc(s[0])}: what ${(p*100).toFixed(1).replace('.0','')}% shorter stays means each year</h3><div class="sub">${F.int(n)} discharges a year · ${s[2]} day average stay · ${F.usd(s[3])} average cost</div>
+ <div class="grid g2"><div class="kpi" style="--c:var(--los)"><div class="l">Bed-days freed per year</div><div class="v">${F.int(freed)}</div><div class="s">of ${F.m(bd,1)} bed-days used</div></div><div class="kpi" style="--c:var(--vol)"><div class="l">Equivalent staffed beds</div><div class="v">${F.int(freed/365)}</div><div class="s">at 100% occupancy, 365 days</div></div></div>
+ <div class="kpi" style="--c:var(--cost);margin-top:14px"><div class="l">Cost avoided per year, at your savings assumption</div><div class="v">${F.usd(avoid)}</div><div class="s">${F.usd(cpb)} average cost per bed-day × freed bed-days × ${(sv*100)}%</div></div>`;
+ const gd=+$('#gD').value/100,gc=+$('#gC').value/100;$('#oGD').textContent=(gd*100).toFixed(1)+'%';$('#oGC').textContent=(gc*100).toFixed(1)+'%';
+ const nd=D.disch[3]*(1+gd),ac=D.avgCost[3]*(1+gc),tc=nd*ac,dc=tc-D.costs[3];
+ $('#gRes').innerHTML=`<h3>Next year compared with 2021</h3><div class="sub">2021 base: ${F.int(D.disch[3])} discharges · ${F.usd(D.avgCost[3])} per discharge · ${F.bn(D.costs[3])}</div>
+ <div class="grid g3"><div class="kpi"><div class="l">Discharges</div><div class="v">${F.m(nd)}</div></div><div class="kpi" style="--c:var(--cost)"><div class="l">Avg cost</div><div class="v">${F.usd(ac)}</div></div><div class="kpi" style="--c:var(--cost)"><div class="l">Total cost</div><div class="v">${F.bn(tc)}</div><div class="s">${dc>=0?'+':'−'}${F.bn(Math.abs(dc))} vs 2021</div></div></div>
+ <p style="color:var(--muted);font-size:13px;margin:12px 0 0">With the latest observed growth the project's own scenario gives 2.22M discharges and $53.5bn in costs.</p>`};
+ $$('#lSeg,#lPct,#lSave,#gD,#gC').forEach(e=>e.addEventListener('input',calc));calc()}
+
+/* ===================== MODEL ===================== */
+function pModel(){const m=D.ml;
+ const cmp=`<div class="cols" style="height:200px">${[['MAE',m.mae,m.bMae],['Median error',m.med,m.bMed],['RMSE',m.rmse,m.bRmse]].map(r=>`<div class="col" data-tip="${r[0]}\nModel ${r[1]} d\nBaseline ${r[2]} d" style="flex:1"><div style="display:flex;gap:6px;align-items:flex-end;height:100%;width:100%;justify-content:center">${[[r[1],'--vol'],[r[2],'--chg']].map(b=>`<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;width:min(44%,50px)"><span class="cv">${b[0]}</span><div class="bar" style="width:100%;border-radius:5px 5px 0 0;background:var(${b[1]});height:${(b[0]/9*100*.8).toFixed(1)}%"></div></div>`).join('')}</div><span class="cl">${r[0]} (days)</span></div>`).join('')}</div><div class="legend"><span><i style="background:var(--vol)"></i>LightGBM model</span><span><i style="background:var(--chg)"></i>Baseline: median stay by age group</span></div>`;
+ return head('Length-of-stay model','Can length of stay be predicted?','A gradient-boosted model trained on 8.7 million discharges predicts how many days a stay will last, using what is known at discharge.')+
+ `<div class="grid g5">${kpi('Mean error',m.mae+' days','baseline '+m.bMae)}${kpi('Typical (median) error',m.med+' days','baseline '+m.bMed,'--los')}${kpi('R²',m.r2.toFixed(2),'baseline −0.06','--cost')}${kpi('Error cut vs baseline',F.pct((1-m.mae/m.bMae)*100,0),'mean error','--good')}${kpi('Unseen test cases',F.int(m.test),'','--neo')}</div>
+ <div class="grid g2" style="margin-top:14px">${card('Model vs baseline',cmp,'Lower is better. Trained on '+F.int(m.train)+' rows.')}
+ ${card('Validation error while training',lineChart(m.curve.map(c=>c[0]),[{n:'Error',c:'--vol',v:m.curve.map(c=>c[1])}],{fmt:v=>v.toFixed(3),min:2.62,max:2.665,vals:false,alt:'Validation error by tree count',l:56,r:20}),'Mean absolute error in days, by number of trees. Still improving at 1,500 trees.')}</div>
+ <div class="grid g2" style="margin-top:14px">${card('What the model looks at',Object.entries(m.feats).map(([g,a])=>`<div style="margin-bottom:10px"><b style="font-size:13px">${g}</b><div class="cols-list">${a.map(x=>`<span>${x}</span>`).join('')}</div></div>`).join(''),'16 inputs')}
+ ${card('Try the reference figures',`<div class="field"><label for="rSev">Severity of illness</label><select id="rSev" class="inp">${D.sev.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('')}</select></div><div id="rOut"></div><div class="field" style="margin-top:14px"><label for="rAdm">Type of admission</label><select id="rAdm" class="inp">${D.losAdm.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('')}</select></div><div id="rOut2"></div>`,'Real averages from the data, shown one at a time. This is not the model itself.')}</div>`+
+ care('The model uses information known at discharge (APR-DRG, severity), so it is a planning and analysis aid, not an admission-time predictor. R² of 0.41 means it explains a good part of the variation, not all of it. The trained model file is not part of the delivered project folder, so there is no live prediction box here.')+srcl('Length of stay notebook, storytelling deck slide 21')}
+function modelInit(){const u=()=>{const s=D.sev[+$('#rSev').value];$('#rOut').innerHTML=`<div class="grid g3">${kpi('Discharges',F.m(s[1]),'')}${kpi('Avg cost',F.usd(s[2]),'','--cost')}${kpi('Avg stay',s[3]+' days','','--los')}</div>`;const a=D.losAdm[+$('#rAdm').value];$('#rOut2').innerHTML=kpi('Average stay, '+a[0].toLowerCase()+' admissions',a[1]+' days','','--los')};$$('#rSev,#rAdm').forEach(e=>e.addEventListener('change',u));u()}
+
+/* ===================== PIPELINE ===================== */
+const PIPE=[
+ {n:'Staging',o:'Seif Elden',t:'staging.RawData',s:'One raw file at a time',d:'Every column is stored as text, so a strange value can never block a load. Nothing is cleaned or judged here. The file can be named, counted and checked, then the table is emptied once the file is safely in bronze.',pts:['38 text columns','Holds one file at a time','Emptied after the bronze load']},
+ {n:'Bronze',o:'Hamza + Mohamed Rashed',t:'bronze.encounters',s:'Permanent raw history',d:'New files are appended and never emptied. Each row gets a row id, a load date and the source file name. A corrected view maps four old facility IDs (851, 325, 1153, 114) to current ones. A dirty ID becomes Unknown instead of stopping the load.',pts:['Append-only history','Adds bronze_id, load_date, source_file','Facility ID correction view']},
+ {n:'Silver',o:'Mohamed Abd El Qader',t:'silver.HospitalDischarges',s:'Typed and cleaned',d:'Every dirty value meets a rule. "$1,234.50" becomes 1234.50. A stay of "120 +" becomes 120. M, F, U become Male, Female, Unknown. Blank or unconvertible values become NULL, so one bad cell cannot kill a load of two million rows. Y, N, true and false all become 1 and 0.',pts:['Money, stays, codes, flags, blanks','Four reference tables: procedures, APR-DRG, APR-MDC, severity','Reads only rows newer than a watermark']},
+ {n:'Gold',o:'Taqey',t:'gold star schema',s:'Ready for analysis',d:'One fact row per discharge, linked to 13 dimensions. A discharge with no known facility points to Unknown (key −1) and moves automatically when the facility appears. Row counts are compared at the end of the build, not assumed.',pts:['Fact_Discharges + Fact_CostTransparency','13 dimensions, 2 bridges','Indexed for fast reporting']},
+ {n:'Report',o:'All five',t:'Semantic model + 10 pages',s:'What decision makers see',d:'The reporting model imports the gold tables and defines 66 measures once. Every page uses the same definitions, so a number never changes between pages. This app presents the same results.',pts:['66 measures in 9 folders','Year and County filters synced','Rankings only include groups with 100+ discharges']}];
+const CODES=[['50001','No file name was given','Pass the real file name and run again'],['50002','The staging table is empty','Load the file into staging first'],['50003','Same data already loaded under another name','Nothing to do. The duplicate guard worked'],['50004','A file with this name was already loaded','Rename the file only if it truly is new data'],['50005 / 50040 / 50041','Row counts differ between two layers','The step was rolled back. Fix the cause and run again'],['50010','Silver was rebuilt (keys lower than gold)','Empty gold facts first, then run again'],['50011','Bronze was emptied','Investigate before loading anything else'],['50020','One-time setup has not been run','Run the setup script first'],['50021','Gold is not built yet','Build gold, then run the same command'],['50030','Another run is in progress','Wait for it to finish']];
+function pPipeline(){const k=S.pipe||0,p=PIPE[k];
+ return head('Data pipeline','How does a raw file become a trusted number?','Click a layer to see what it does and who built it. This replaces reading the SQL scripts.')+
+ `<div class="flow" role="group" aria-label="Pipeline layers">${PIPE.map((x,i)=>`<button class="step" data-pipe="${i}" aria-pressed="${i===k}"><span class="n">${i+1}</span><b>${x.n}</b><small>${x.s}</small></button>`).join('')}</div>
+ <div class="detail"><div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:center"><h3 style="font-size:20px">${p.n} <span class="mono">${p.t}</span></h3><span class="pill">Built by ${p.o}</span></div><p style="margin:10px 0 0">${p.d}</p><ul>${p.pts.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ <div class="grid g2" style="margin-top:14px">${card('When a new data file arrives',`<ol style="margin:0;padding-left:20px"><li style="margin:6px 0">Load the file into the staging table (the only manual step).</li><li style="margin:6px 0">Run the single pipeline command below.</li><li style="margin:6px 0">Read the summary row. Unknown-facility facts should not grow, and new facts missing a dimension key must be 0.</li></ol><div class="cmd" style="margin-top:12px"><span>EXEC etl.usp_run_pipeline @source_file = N'new_file.csv';</span><button class="btn" data-copy="EXEC etl.usp_run_pipeline @source_file = N'new_file.csv';">Copy</button></div><div class="cmd" style="margin-top:8px"><span>EXEC etl.usp_run_pipeline @refresh_facility = 1;</span><button class="btn" data-copy="EXEC etl.usp_run_pipeline @refresh_facility = 1;">Copy</button></div>`,'For the person who runs the server')}
+ ${card('Three generations of the pipeline',table([{l:'Version'},{l:'Approach'},{l:'Author'}],[['v1 Original','Full reload. Bronze is emptied and every layer rebuilt.','Team'],['v2 Incremental','Append instead of empty, a silver watermark, a file fingerprint against duplicate loads. Run by hand.','Hamza'],['v3 Final','Stored procedures, one entry point, logging, row-count checks, a lock, safe re-runs.','Mohamed Rashed']]),'Always use v3 for real loads')}</div>
+ <div style="margin-top:14px">${card('If a run stops: what the codes mean',table([{l:'Code'},{l:'What it means'},{l:'What to do'}],CODES),'Every step does only the work still pending, so the fix is to run the same command again')}</div>`+
+ srcl('SQL folder: incremental_pipeline README, storytelling deck slides 6 to 9')}
+
+/* ===================== WAREHOUSE ===================== */
+const NODES={
+ Fact_Discharges:{x:560,y:310,t:'fact',cols:['DischargeKey','YearKey','FacilityKey','PatientKey','AdmissionKey','PaymentKey','DiagnosisKey','ProcedureKey','AprDrgKey','AprMdcKey','SeverityKey','MedicalSurgicalKey','LengthOfStay','TotalCharges','TotalCosts','CostToChargeRatio','CostChargeDifference','IsNeonate','HasSecondaryInsurance','HasProcedure','LoadDate'],d:'One row per hospital discharge. Holds the numbers (stay, charges, costs) and a key to each dimension.'},
+ Dim_Year:{x:300,y:50,cols:['YearKey','Year'],d:'Discharge year, 2018 to 2021.'},
+ Dim_Patient:{x:430,y:50,cols:['PatientKey','AgeGroup','Gender','Race','Ethnicity','ZipCode3Digits'],d:'Who the patient is, de-identified.'},
+ Dim_Admission:{x:560,y:50,cols:['AdmissionKey','TypeOfAdmission','PatientDisposition','EmergencyDepartmentIndicator'],d:'How the patient arrived and where they went afterwards.'},
+ Dim_Payment:{x:690,y:50,cols:['PaymentKey','PaymentTypology1'],d:'Primary payer.'},
+ Dim_Diagnosis:{x:820,y:50,cols:['DiagnosisKey','CcsrDiagnosisCode','CcsrDiagnosisDescription'],d:'Diagnosis groups (CCSR).'},
+ Dim_Procedure:{x:300,y:570,cols:['ProcedureKey','CcsrProcedureCode','CcsrProcedureDescription'],d:'Procedure groups (CCSR).'},
+ Dim_AprDrg:{x:430,y:570,cols:['AprDrgKey','AprDrgCode','AprDrgDescription'],d:'APR-DRG: the care group a case belongs to.'},
+ Dim_AprMdc:{x:560,y:570,cols:['AprMdcKey','AprMdcCode','AprMdcDescription'],d:'Major diagnostic category.'},
+ Dim_Severity:{x:690,y:570,cols:['SeverityKey','AprSeverityOfIllnessCode','AprSeverityOfIllnessDescription','AprRiskOfMortality'],d:'Severity of illness and risk of mortality.'},
+ Dim_MedicalSurgical:{x:820,y:570,cols:['MedicalSurgicalKey','AprMedicalSurgicalDescription'],d:'Medical or surgical classification.'},
+ Dim_Facility:{x:310,y:310,cols:['FacilityKey','Facility_ID','Facility_Name','Facility_Type','Facility_Category','Facility_Open_Date','Facility_City','Facility_County','Regional_Office','Main_Site_Name','Operating_Certificate_Number','Facility_Latitude','Facility_Longitude','Is_Location_Missing','Is_Open_Date_Missing','Opened_After_Data_Period'],d:'Where care happened. Key −1 means Unknown facility.'},
+ Bridge_Facility_Operator:{x:150,y:225,t:'bridge',cols:['FacilityKey','OperatorKey'],d:'A facility can have several operators.'},
+ Bridge_Facility_Cooperator:{x:150,y:395,t:'bridge',cols:['FacilityKey','CooperatorKey'],d:'A facility can belong to several cooperators.'},
+ Dim_Operator:{x:90,y:130,cols:['OperatorKey','Operator_Name','Operator_City','Ownership_Type'],d:'Who runs the facility and the ownership type.'},
+ Dim_Cooperator:{x:90,y:490,cols:['CooperatorKey','Cooperator_Name','Cooperator_City'],d:'Health systems and partnerships.'},
+ Fact_CostTransparency:{x:885,y:310,t:'off',cols:[],d:'Price-benchmark facts. Built in the warehouse, not yet imported into the reporting model. First item on the roadmap.'}};
+const EDGES=[['Fact_Discharges','Dim_Facility'],['Fact_Discharges','Dim_Year'],['Fact_Discharges','Dim_Patient'],['Fact_Discharges','Dim_Admission'],['Fact_Discharges','Dim_Payment'],['Fact_Discharges','Dim_Diagnosis'],['Fact_Discharges','Dim_Procedure'],['Fact_Discharges','Dim_AprDrg'],['Fact_Discharges','Dim_AprMdc'],['Fact_Discharges','Dim_Severity'],['Fact_Discharges','Dim_MedicalSurgical'],['Dim_Facility','Bridge_Facility_Operator'],['Dim_Facility','Bridge_Facility_Cooperator'],['Bridge_Facility_Operator','Dim_Operator'],['Bridge_Facility_Cooperator','Dim_Cooperator']];
+function pWarehouse(){const sel=S.node||'Fact_Discharges';const nd=NODES[sel];
+ const lab=n=>n.replace('Bridge_Facility_','Bridge · ').replace('Dim_','').replace('Fact_','Fact · ').replace('MedicalSurgical','Med/Surg');
+ const svg=`<svg class="schema" viewBox="0 0 1000 620" role="img" aria-label="Star schema diagram">${EDGES.map(e=>`<line class="edge" x1="${NODES[e[0]].x}" y1="${NODES[e[0]].y}" x2="${NODES[e[1]].x}" y2="${NODES[e[1]].y}"/>`).join('')}${Object.entries(NODES).map(([k,n])=>{const w=Math.max(112,lab(k).length*8.4+26);return `<g class="node ${n.t||''} ${k===sel?'sel':''}" data-node="${k}" tabindex="0" role="button" aria-label="${k}"><rect x="${n.x-w/2}" y="${n.y-19}" width="${w}" height="38"/><text x="${n.x}" y="${n.y+4}">${lab(k)}</text></g>`}).join('')}</svg>`;
+ return head('Data warehouse','How is the data organised?','A star schema: one central fact table of discharges, surrounded by the dimensions used to slice it. Click any table to see what it holds.')+
+ `<div class="grid g4" style="margin-bottom:14px">${kpi('Fact tables',2,'discharges, cost transparency')}${kpi('Dimensions',13,'','--cost')}${kpi('Bridge tables',2,'facility ↔ operator, cooperator','--chg')}${kpi('Measures on top',66,'in 9 folders','--los')}</div>
+ <div class="grid g21"><section class="card">${svg}</section><section class="card"><h3>${lab(sel)}</h3><div class="sub">${nd.t==='off'?'Not in the reporting model':nd.cols.length+' fields'}</div><p style="margin:0 0 6px">${nd.d}</p><div class="cols-list">${nd.cols.map(c=>`<span>${c}</span>`).join('')}</div></section></div>`+
+ care('Fact_CostTransparency and the BirthWeight column exist in the warehouse but are not imported into the reporting model, so no page covers price benchmarks or birth weight yet.')+srcl('Semantic model definition and the gold-layer SQL')}
+
+/* ===================== DATA QUALITY ===================== */
+function pQuality(){const ck=checks(),okc=ck.filter(c=>c.ok).length;const T=D.tot.disch;
+ const steps=[['Raw rows, 4 yearly files',D.raw.rows,'--chg'],['After removing rows with no facility (−37,722)',D.raw.rows-37722,'--vol'],['After removing exact duplicates and other incomplete rows',T,'--cost']];
+ return head('Data quality','What happened to the data before it reached the numbers?','Every removal and every known gap is listed here. Nothing is hidden.')+
+ `<div class="grid g4">${kpi('Raw rows',F.int(D.raw.rows),'33 columns','--chg')}${kpi('Cleaned rows',F.int(T),'38 columns after feature work')}${kpi('Rows removed','66,190','0.75% of raw','--warn')}${kpi('Checks passing',okc+' of '+ck.length,'recomputed live','--good')}</div>
+ <div class="grid g2" style="margin-top:14px">${card('From raw to cleaned',hbar([['Raw rows',D.raw.rows],['Cleaned rows',T]],{fmt:F.int,max:D.raw.rows}),'99.25% of raw rows kept')+`<div style="margin-top:14px;font-size:13.5px"><div class="chk"><span class="pill warn">−37,722</span><span>Rows with missing facility information (0.42%)</span></div><div class="chk"><span class="pill warn">−26,026</span><span>Exact duplicate rows removed in cleaning</span></div><div class="chk"><span class="pill warn">−2,442</span><span>2,442 rows missing severity, mortality or other required fields. 55 duplicate rows remain in the cleaned data.</span></div></div>`}
+ ${card('Known gaps, stated openly',`<div class="chk"><span class="pill bad">147,669</span><span>Discharges with no facility record (facility totals will not equal the system total)</span></div><div class="chk"><span class="pill warn">44%</span><span>Missing second payer, by design: it means no secondary insurance (81% for a third payer)</span></div><div class="chk"><span class="pill warn">127,140</span><span>Cases where recorded cost is above charges. 341 of them are more than five times higher.</span></div><div class="chk"><span class="pill warn">120+</span><span>Stays are capped at 120 days in the source</span></div><div class="chk"><span class="pill warn">144</span><span>Facilities without an open date; 2 without a location; 2 opened after the period</span></div><div class="chk"><span class="pill">Mixed case</span><span>Some diagnosis names differ only by upper and lower case, e.g. LIVEBORN and Liveborn</span></div>`)}</div>
+ <div class="card" style="margin-top:14px"><h3>Live reconciliation checks</h3><div class="sub">Recomputed in your browser every time you open this page</div>${ck.map(c=>`<div class="chk"><span class="pill ${c.ok?'good':'bad'}">${c.ok?'Pass':'Fail'}</span><span><b>${c.n}</b><br><span style="color:var(--muted);font-size:12.5px">${esc(c.d)}</span></span></div>`).join('')}</div>
+ <div class="card" style="margin-top:14px"><h3>Rules the cleaning applies</h3><div class="grid g3" style="margin-top:8px">${[['Numbers and money','"$1,234.50" becomes 1234.50. A stay of "120 +" becomes 120.'],['Codes into words','M, F, U become Male, Female, Unknown. OOS becomes Out of State.'],['Blanks and bad values','Blank or unconvertible becomes NULL so one bad cell cannot stop a load.'],['Flags into bits','Y, N, true, false all become 1 and 0.'],['Neonate flag','A case with a birth weight is flagged as neonatal.'],['Secondary payer flag','A second payer present becomes Has_Secondary_Insurance = 1.']].map(r=>`<div><b style="font-size:13.5px">${r[0]}</b><p style="margin:3px 0 0;color:var(--muted);font-size:13px">${r[1]}</p></div>`).join('')}</div></div>`}
+/* ===================== METRICS GLOSSARY ===================== */
+const MET=[
+['1 Core','Total Discharges','Number of hospital discharges (one row per discharge).'],['1 Core','Total Charges','Sum of list-price charges. Not revenue.'],['1 Core','Total Costs','Sum of the cost of delivering care.'],['1 Core','Average LOS','Average length of stay in days.'],['1 Core','Average Cost per Discharge','Total costs ÷ total discharges.'],['1 Core','Average Charge per Discharge','Total charges ÷ total discharges.'],['1 Core','Cost-to-Charge Ratio','Total costs ÷ total charges (30.2% overall).'],['1 Core','Charge-Cost Difference','Total charges minus total costs.'],['1 Core','Average Total Cost','Simple average of cost on each discharge row.'],['1 Core','Average Total Charge','Simple average of charge on each discharge row.'],['1 Core','Average Cost-to-Charge Ratio','Average of the ratio computed on each row.'],['1 Core','Facility Count','Number of distinct facilities with discharges.'],
+['2 Shares','Emergency Discharges','Discharges through the emergency department.'],['2 Shares','Emergency Share','Emergency discharges ÷ all discharges (60.7%).'],['2 Shares','Procedure Discharges','Discharges that include a procedure.'],['2 Shares','Procedure Share','Procedure discharges ÷ all (70.6%).'],['2 Shares','Neonatal Discharges','Discharges flagged as neonatal (have a birth weight).'],['2 Shares','Neonatal Share','Neonatal discharges ÷ all (9.5%).'],['2 Shares','Secondary Insurance Discharges','Discharges with a second payer recorded.'],['2 Shares','Secondary Insurance Share','Secondary insurance discharges ÷ all (55.6%).'],['2 Shares','Expired Discharges','Discharges where the patient was recorded as expired.'],['2 Shares','Mortality Share','Expired discharges ÷ all (2.7%).'],['2 Shares','Extreme Severity Discharges','Discharges at the highest severity-of-illness level.'],['2 Shares','Extreme Severity Share','Extreme severity ÷ all (9.6%).'],['2 Shares','Top 5 Facilities Share','Share of all discharges held by the five busiest facilities (10.4%).'],
+['3 Time','Discharges Previous Year','Discharges in the year before the selected year.'],['3 Time','Discharges Current Year','Discharges in the selected year.'],['3 Time','Discharges YoY %','Change in discharges against the prior year.'],['3 Time','Discharges Change','Current minus previous year discharges.'],['3 Time','Discharges Abs Change','Size of the change, ignoring direction. Used to rank swings.'],['3 Time','Charges Previous Year','Charges in the prior year.'],['3 Time','Charges Current Year','Charges in the selected year.'],['3 Time','Charges YoY %','Change in charges against the prior year.'],['3 Time','Costs Previous Year','Costs in the prior year.'],['3 Time','Costs Current Year','Costs in the selected year.'],['3 Time','Costs YoY %','Change in costs against the prior year.'],['3 Time','Average LOS Previous Year','Average stay in the prior year.'],['3 Time','Average LOS Current Year','Average stay in the selected year.'],['3 Time','Average LOS Change','Current minus previous average stay, in days.'],
+['4 Scenario','Scenario Discharges - Flat','Next-year discharges if volume stays at the latest year.'],['4 Scenario','Scenario Discharges - Trend Continues','Next-year discharges if the latest growth repeats once.'],['4 Scenario','Scenario Costs - Trend Continues','Next-year costs if the latest growth repeats once.'],
+['5 Neonatal','Neonatal Average LOS','Average stay for neonatal discharges.'],['5 Neonatal','Neonatal Average Cost per Discharge','Average cost for neonatal discharges.'],['5 Neonatal','Neonatal Expired Discharges','Neonatal discharges recorded as expired.'],['5 Neonatal','Neonatal Mortality Share','Neonatal expired ÷ neonatal discharges (0.2%).'],
+['6 Facility Quality','Open Date Missing Facilities','Facilities with no open date (144).'],['6 Facility Quality','Location Missing Facilities','Facilities with no location (2).'],['6 Facility Quality','Opened After Data Period Facilities','Facilities whose open date is after 2021 (2).'],['6 Facility Quality','Unmapped Facility Discharges','Discharges with no facility record (147,669).'],
+['7 Ownership','Operator Count','Operators linked to facilities with discharges (137).'],['7 Ownership','Cooperator Count','Cooperators linked to those facilities (38).'],['7 Ownership','Operator Facility Count','Facilities per operator.'],['7 Ownership','Cooperator Facility Count','Facilities per cooperator.'],['7 Ownership','Operator Discharges','Discharges at an operator\'s facilities.'],['7 Ownership','Operator Costs','Costs at an operator\'s facilities.'],['7 Ownership','Operator Average Cost per Discharge','Operator costs ÷ operator discharges.'],['7 Ownership','Operator Average LOS','Average stay at an operator\'s facilities.'],
+['8 Footer','Data Period','Text showing the years covered, 2018 to 2021.'],['8 Footer','Footer Text','Dynamic footer shown on each report page.'],
+['9 Comparison','Emergency Average LOS','Average stay for emergency discharges (5.9 days).'],['9 Comparison','Non-Emergency Average LOS','Average stay for non-emergency discharges (4.9 days).'],['9 Comparison','Ranked Average LOS','Average stay, blank below 100 discharges, so rankings are fair.'],['9 Comparison','Ranked Average Cost per Discharge','Average cost, blank below 100 discharges.'],['9 Comparison','Ranked Extreme Severity Share','Extreme severity share, blank below 100 discharges.'],['9 Comparison','Ranked Discharges Abs Change','Absolute change in discharges, blank below 100 discharges.']];
+function pMetrics(){const q=(S.mq||'').toLowerCase(),f=S.mf||'All';const fo=['All',...new Set(MET.map(m=>m[0]))];const rows=MET.filter(m=>(f==='All'||m[0]===f)&&(!q||(m[1]+' '+m[2]).toLowerCase().includes(q)));
+ return head('Metric dictionary','What does every number mean?','The 66 measures that power the report, in plain language. Each is defined once, so a KPI reads the same on every page.')+
+ `<div class="tools"><input id="mq" class="inp" style="max-width:320px" type="search" placeholder="Search metrics" aria-label="Search metrics" value="${esc(S.mq||'')}"><div class="chips" id="mchips">${fo.map(x=>`<button data-mf="${esc(x)}" aria-pressed="${x===f}">${x==='All'?'All 66':x.replace(/^\d /,'')}</button>`).join('')}</div></div>
+ <div class="card"><div id="mlist">${mList(rows)}</div></div>`}
+function mList(rows){return rows.length?`<div class="tbl"><table><thead><tr><th>Measure</th><th>Meaning</th><th>Group</th></tr></thead><tbody>${rows.map(m=>`<tr><td><b>${esc(m[1])}</b></td><td>${esc(m[2])}</td><td><span class="pill">${esc(m[0].replace(/^\d /,''))}</span></td></tr>`).join('')}</tbody></table></div><div class="src">${rows.length} shown</div>`:'<p style="color:var(--muted)">No metric matches.</p>'}
+
+/* ===================== CASE ===================== */
+const EXEC_TEXT=`CareLens: from 8.8 million hospital discharges to decisions a manager can act on.
+- Data: NY State SPARCS de-identified inpatient discharges, 2018-2021. 8,879,937 raw rows cleaned to 8,813,747 (99.25% kept).
+- Built: 4-layer SQL Server warehouse, one-command incremental pipeline, 66 shared measures, 10 report pages, length-of-stay model.
+- Findings: costs are 30.2% of charges ($168.0bn of $555.5bn); New York County is 16% of discharges and 27% of cost; cost per case rose from $16,596 to $21,961 in four years; 2021 costs +14.7% vs discharges +4.5%.
+- Model: mean error 2.62 days against a 3.57-day baseline, R2 0.41, on 88,138 unseen cases.
+- Next: add cost transparency and birth weight, load 2022-2023, validate with clinical and finance owners, faster server.
+- Limits: observational de-identified data; patterns, not causes; 147,669 discharges have no facility record.`;
+function pCase(){
+ const proof=[['Real scale','8.81M discharges, $168.0bn of cost, 205 facilities, four years.','overview'],['Engineered, not scripted','Three pipeline versions, ending in one command with duplicate guard, row-count checks, a lock and safe re-runs.','pipeline'],['One source of truth','66 measures defined once; this app recomputes '+checks().length+' reconciliation checks live.','quality'],['Actionable findings','Concentration, cost-per-case growth and severity ladders that point to where to look next.','overview'],['Predictive layer','A model that cuts length-of-stay error by 27% against a simple baseline.','model'],['Documented','Data dictionary, READMEs, run order, storytelling decks and scripts in English and Arabic, and a 108-question discussion pack.','sources']];
+ const next=[['Cost transparency in the report','The fact table is already built in the warehouse. Importing it adds price benchmarks across facilities.','Ready: data exists'],['Birth-weight analysis','The column is in the warehouse. Unlocks a deeper neonatal page.','Ready: data exists'],['Load 2022 and 2023','The one-command pipeline is designed for new files. The reference files for those years are already in the project.','Ready: process exists'],['Validate with clinical and finance owners','Turn patterns into agreed operational questions and thresholds.','Needs partners'],['A faster server','The team ran out of server speed for experiments. More compute means more model and scenario work.','Needs infrastructure']];
+ const team=[['Hamza','Team leader · bronze · semantic model · incremental SQL · ML model'],['Mohamed Rashed','Data research · bronze · final pipeline v3 · documentation'],['Seif Elden','Staging layer · dashboards'],['Mohamed Abd El Qader','Silver layer · dashboards'],['Taqey','Gold layer · dashboards']];
+ return head('The case','Why this project deserves backing','What exists today, what it already shows, what is honestly missing, and what support unlocks next.')+
+ `<div class="tools"><button class="btn pri" data-act="present">Run the 3-minute tour</button><button class="btn" data-copy-text="exec">Copy one-paragraph summary</button></div>
+ <h2 class="h2" style="margin-top:6px">Proof it works</h2><div class="grid g3">${proof.map(p=>`<a class="card find" href="#${p[2]}"><h3>${p[0]}</h3><p style="color:var(--muted)">${p[1]}</p><small>See evidence →</small></a>`).join('')}</div>
+ <h2 class="h2">What support unlocks</h2><div class="card">${next.map(n=>`<div class="chk"><span class="pill ${n[2].startsWith('Ready')?'good':'warn'}" style="white-space:nowrap">${n[2]}</span><span><b>${n[0]}</b><br><span style="color:var(--muted)">${n[1]}</span></span></div>`).join('')}</div>
+ <div class="grid g2" style="margin-top:14px">${card('Where it is limited today',`<div class="chk"><span class="pill warn">Scope</span><span>Observational, de-identified data. It shows patterns, not causes, and it is not for diagnosis.</span></div><div class="chk"><span class="pill warn">Gap</span><span>Cost transparency and birth weight are not in the report yet.</span></div><div class="chk"><span class="pill warn">Quality</span><span>147,669 discharges have no facility record.</span></div><div class="chk"><span class="pill warn">Period</span><span>Four years with 2020 in a pandemic dip, so growth scenarios are for planning, not forecasting.</span></div><div class="chk"><span class="pill warn">Capacity</span><span>The project server limited experimentation.</span></div>`,'Stating these openly is part of the case')}
+ ${card('The team',team.map(t=>`<div class="chk"><span><b>${t[0]}</b><br><span style="color:var(--muted)">${t[1]}</span></span></div>`).join(''),'Team Skills Dynamix · DEPI group ALX5_DAT3_S3 · Data Analytics, Professional Data Analyst')}</div>`}
+
+/* ===================== FAQ ===================== */
+const FAQ=[
+['What does CareLens do in one sentence?','It turns four years of New York State hospital discharge records (about 8.8 million) into a trusted warehouse, a one-command data pipeline, a ten-page report and a length-of-stay model, so managers can see demand, cost and capacity pressure.'],
+['Who is it for?','Hospital managers and operations planners doing decision support. It is not for clinicians and it does not diagnose anyone.'],
+['Does it prove what causes high cost or long stays?','No. The data is observational and de-identified. Every page describes patterns in groups of discharges and says so.'],
+['Where does the data come from?','The New York State SPARCS de-identified inpatient discharge files for 2018 to 2021, plus diagnosis and procedure reference files (CCSR) and APR-DRG groupings.'],
+['How do we know the numbers are right?','Rows are counted at every layer, a step is rolled back if counts differ, and this app recomputes totals, shares and growth rates from the underlying figures. See Data quality.'],
+['Why are costs only about 30% of charges?','Charges are list prices. Costs are the cost of delivering care. Charges are not revenue, so the gap is not profit.'],
+['Why do the ownership rows not add up to the total?','147,669 discharges have no facility record, so they cannot be assigned to an owner. The five ownership rows add to 8,666,078; with the unmapped discharges the total is 8,813,747.'],
+['Why does 2020 look different?','2020 is inside the pandemic period. Discharges dipped to 2.03M and recovered to 2.12M in 2021, so trends should be read with that in mind.'],
+['How good is the length-of-stay model?','On 88,138 unseen cases the mean error is 2.62 days against 3.57 for a simple baseline, and the median error is 1.06 days against 2.0. R² is 0.41. It is a planning aid that uses discharge-time information such as severity, so it is not an admission-time predictor.'],
+['Why are cost transparency and birth weight missing from the report?','Both exist in the warehouse but were not imported into the reporting model in this version. They are the first roadmap items.'],
+['Can new data be added?','Yes. Load the file into staging and run one command. The pipeline blocks duplicate files, checks counts between layers, takes a lock and can be re-run safely after a failure.'],
+['What if a load fails halfway?','Fix the cause and run the same command again. Bronze loads in one transaction, and silver and gold resume from where they stopped.'],
+['Is any personal data exposed?','The source is de-identified. Patient location is limited to the first three digits of the ZIP code.'],
+['Why are stays capped at 120 days?','The source records the longest stays as "120+". The pipeline stores them as 120.'],
+['Why did a facility fall by 46%?','The data shows the change (6,246 to 3,350 discharges at Kingsbrook Jewish Medical Village) but not the reason. It is a flag for follow-up with the facility.'],
+['Can this app refresh itself from the database?','This version presents the results published by the project. Refreshing means re-running the pipeline and the report, then updating the figures. A live connection to the warehouse is a natural next step.']];
+function pFaq(){return head('Hard questions','Questions people ask, answered plainly','Short answers with the numbers behind them, including the uncomfortable ones.')+FAQ.map((f,i)=>`<details class="q" ${i<2?'open':''}><summary>${esc(f[0])}</summary><div>${esc(f[1])}</div></details>`).join('')}
+
+/* ===================== SOURCES ===================== */
+function pSources(){return head('Sources and method','Where every number comes from','How this app was made, what it contains, and what it does not.')+
+ `<div class="grid g2">${card('How the figures were obtained',`<p style="margin:0 0 8px">All figures are the aggregates the project already published: the ten Power BI report pages, the storytelling deck, the model definition and the Python notebook outputs. This app does not invent, estimate or extrapolate any data point.</p><p style="margin:0">The 8.8 million raw rows were not part of the delivered folder, so the app cannot slice by anything the report did not show (for example county by year). Where a source label was truncated in the report it is shown with an ellipsis.</p>`)}
+ ${card('What was replaced',table([{l:'Before'},{l:'Now'}],[['Reading SQL scripts','Pipeline, Warehouse and Data quality pages'],['Reading Python notebooks','Data quality and Length-of-stay model pages'],['Opening Power BI','Ten insight pages with the same figures'],['Reading READMEs and decks','Case, Hard questions and the guided tour'],['Looking up a measure','Metric dictionary and search']]))}</div>
+ <div style="margin-top:14px">${card('Page by page',table([{l:'App page'},{l:'Original source'}],[['Executive overview','Power BI page 1 · deck slide 11'],['Cost and charges','Page 2 · slide 12'],['Length of stay','Page 3 · slide 13'],['Demographics and payment','Page 4 · slide 14'],['Diagnosis and procedure','Page 5 · slide 15'],['Severity','Page 6 · slide 16'],['Facility and geography','Page 7 · slide 17'],['Ownership and operators','Page 8 · slide 18'],['Neonatal care','Page 9 · slide 19'],['Trends and scenarios','Page 10 · slide 20'],['Length-of-stay model','Length of stay notebook · slide 21'],['Data quality','Cleaning and Feature Engineering notebooks'],['Pipeline','SQL incremental_pipeline folder · slides 6 to 9'],['Warehouse','Semantic model definition · slide 8'],['Metric dictionary','Semantic model measures']]))}</div>`}
+
+/* ===================== ROUTER ===================== */
+const R=[
+ ['Start',[['overview','Overview','--brand',pOverview],['case','The case','--good',pCase]]],
+ ['Insights',[['exec','Executive overview','--vol',pExec],['cost','Cost and charges','--cost',pCost],['stay','Length of stay','--los',pStay],['people','Demographics and payment','--vol',pPeople],['clinical','Diagnosis and procedure','--vol',pClinical],['severity','Severity','--bad',pSeverity],['geo','Facility and geography','--vol',pGeo],['owners','Ownership and operators','--cost',pOwners],['neonatal','Neonatal care','--neo',pNeo],['trends','Trends and scenarios','--los',pTrends]]],
+ ['Tools',[['lab','Scenario lab','--brand',pLab],['model','Length-of-stay model','--neo',pModel]]],
+ ['Under the hood',[['pipeline','Data pipeline','--chg',pPipeline],['warehouse','Data warehouse','--chg',pWarehouse],['quality','Data quality','--chg',pQuality],['metrics','Metric dictionary','--chg',pMetrics]]],
+ ['Reference',[['faq','Hard questions','--warn',pFaq],['sources','Sources and method','--warn',pSources]]]];
+const ROUTES={};R.forEach(g=>g[1].forEach(r=>ROUTES[r[0]]={id:r[0],t:r[1],f:r[3]}));
+const INIT={lab:labInit,model:modelInit};
+$('#nav').innerHTML=R.map(g=>`<div class="ng">${g[0]}</div>`+g[1].map(r=>`<a href="#${r[0]}" data-r="${r[0]}" style="--c:var(${r[2]})"><i></i>${r[1]}</a>`).join('')).join('');
+let cur='overview';
+function go(){const h=(location.hash||'#overview').slice(1);cur=ROUTES[h]?h:'overview';const r=ROUTES[cur];
+ $('#page').innerHTML=r.f()+`<div class="foot">CareLens · Team Skills Dynamix · DEPI ALX5_DAT3_S3 · NY State SPARCS de-identified discharges 2018 to 2021. Describes patterns in groups of discharges, not causes and not clinical advice.</div>`;
+ $$('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r===cur?'page':'false'));
+ $('#crumb').textContent='CareLens  ›  '+r.t;$('#rail').classList.remove('open');
+ if(INIT[cur])INIT[cur]();window.scrollTo(0,0)}
+function redraw(){const y=window.scrollY;const r=ROUTES[cur];$('#page').innerHTML=r.f()+`<div class="foot">CareLens · Team Skills Dynamix · DEPI ALX5_DAT3_S3 · NY State SPARCS de-identified discharges 2018 to 2021. Describes patterns in groups of discharges, not causes and not clinical advice.</div>`;if(INIT[cur])INIT[cur]();window.scrollTo(0,y)}
+window.addEventListener('hashchange',go);
+
+/* ===================== PRESENT (guided tour) ===================== */
+const SL=[
+ {k:'CareLens',h:'From 8.8 million discharges to decisions a manager can act on',p:'New York State inpatient records, 2018 to 2021, turned into one trusted place to read demand, cost and capacity.',trio:[['8.81M','discharges'],['$168.0bn','cost of care'],['205','facilities']]},
+ {k:'The question',h:'Four questions every hospital manager asks',ul:['How much demand exists?','Where is it concentrated?','What makes care expensive or heavy on capacity?','What should we look at next?'],p:''},
+ {k:'What was built',h:'One pipeline from raw file to trusted number',trio:[['4','layers: staging, bronze, silver, gold'],['1','command loads a new file safely'],['66','shared measures, 10 report pages']],p:'Duplicate guard, row-count checks, a lock and safe re-runs.'},
+ {k:'Trust',h:'99.25% of raw rows kept, every removal listed',big:'8,879,937 → 8,813,747',p:'Missing-facility rows (37,722) and 26,026 duplicates are the main removals. The known gaps are stated openly, and the app re-checks its own totals live.'},
+ {k:'Where the money is',h:'Cost is concentrated and climbing with severity',trio:[['30.2%','of charges are actual cost'],['16% → 27%','New York County: discharges vs cost'],['$9.8k → $56k','cost per case, Minor to Extreme']]},
+ {k:'What is changing',h:'Costs grew three times faster than volume in 2021',big:'+14.7% vs +4.5%',p:'Average cost per discharge rose every year, from $16,596 in 2018 to $21,961 in 2021. Average stay rose from 5.4 to 5.8 days.'},
+ {k:'A model on top',h:'Length of stay, predicted to within about 2.6 days',trio:[['2.62 d','mean error'],['3.57 d','simple baseline'],['0.41','R²']],p:'Tested on 88,138 unseen cases. A planning aid, not an admission-time predictor.'},
+ {k:'Honest limits and next steps',h:'What we know we are missing, and what comes next',ul:['Cost transparency and birth weight are in the warehouse, not yet in the report','147,669 discharges have no facility record','Next: add those two, load 2022 and 2023, validate with clinical and finance owners, use a faster server'],p:''}];
+let sl=0;
+function drawPres(){const s=SL[sl];$('#pres').innerHTML=`<div class="pt"><b>CareLens · ${s.k}</b><button class="btn" data-act="closepres">Close (Esc)</button></div><div class="pb"><h2>${s.h}</h2>${s.big?`<div class="big">${s.big}</div>`:''}${s.trio?`<div class="trio">${s.trio.map(t=>`<div><b>${t[0]}</b><span>${t[1]}</span></div>`).join('')}</div>`:''}${s.ul?`<ul>${s.ul.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${s.p?`<p style="margin-top:16px">${s.p}</p>`:''}</div><div class="pf"><button class="btn" data-act="prev" ${sl===0?'disabled':''}>← Back</button><div class="dots">${SL.map((_,i)=>`<i class="${i<=sl?'on':''}"></i>`).join('')}</div><button class="btn" data-act="next">${sl===SL.length-1?'Finish':'Next →'}</button></div>`}
+function openPres(){sl=0;drawPres();$('#pres').classList.add('on');$('#pres').focus&&$('#pres').setAttribute('tabindex','-1');$('#pres').focus()}
+function closePres(){$('#pres').classList.remove('on')}
+
+/* ===================== SEARCH ===================== */
+function sIndex(){const a=[];Object.values(ROUTES).forEach(r=>a.push({t:r.t,s:'Page',h:r.id,x:r.t}));MET.forEach(m=>a.push({t:m[1],s:'Metric · '+m[0].replace(/^\d /,''),h:'metrics',x:m[1]+' '+m[2],q:m[1]}));FAQ.forEach(f=>a.push({t:f[0],s:'Hard question',h:'faq',x:f[0]+' '+f[1]}));return a}
+let SI=null,sActive=0;
+function drawSearch(){SI=SI||sIndex();const q=$('#sq').value.trim().toLowerCase();let r=q?SI.filter(i=>i.x.toLowerCase().includes(q)):SI.filter(i=>i.s==='Page');r=r.slice(0,40);sActive=0;
+ $('#sres').innerHTML=r.length?r.map((i,n)=>`<a href="#${i.h}" data-q="${esc(i.q||'')}" class="${n===0?'act':''}">${esc(i.t)}<small>${esc(i.s)}</small></a>`).join(''):'<div style="padding:16px 18px;color:var(--muted)">Nothing found.</div>'}
+function openSearch(){$('#srch').classList.add('on');$('#sq').value='';drawSearch();$('#sq').focus()}
+function closeSearch(){$('#srch').classList.remove('on')}
+
+/* ===================== EVENTS ===================== */
+const tip=$('#tip');
+document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px'});
+document.addEventListener('click',e=>{const t=e.target;let el;
+ if(el=t.closest('[data-year]')){S.year=el.dataset.year;redraw();return}
+ if(el=t.closest('[data-dx]')){S.dx=el.dataset.dx;redraw();return}
+ if(el=t.closest('[data-pipe]')){S.pipe=+el.dataset.pipe;redraw();return}
+ if(el=t.closest('[data-node]')){S.node=el.dataset.node;redraw();return}
+ if(el=t.closest('[data-mf]')){S.mf=el.dataset.mf;redraw();return}
+ if(el=t.closest('th[data-sort]')){const id=el.dataset.t,k=+el.dataset.sort,T=TB[id];T.sort=T.sort&&T.sort[0]===k?[k,-T.sort[1]]:[k,typeof T.rows[0][k]==='number'?-1:1];$('#'+id).innerHTML=tableInner(id);return}
+ if(el=t.closest('[data-copy]')){copy(el.dataset.copy,el);return}
+ if(el=t.closest('[data-copy-text]')){copy(EXEC_TEXT,el);return}
+ if(el=t.closest('[data-act]')){const a=el.dataset.act;if(a==='present')openPres();else if(a==='closepres')closePres();else if(a==='next'){if(sl<SL.length-1){sl++;drawPres()}else closePres()}else if(a==='prev'&&sl>0){sl--;drawPres()}return}
+ if(el=t.closest('#sres a')){const q=el.dataset.q;closeSearch();if(q){S.mq=q;S.mf='All'}return}
+ if(t.id==='srch')closeSearch();
+ if(t.closest('#menu'))$('#rail').classList.add('open');
+ else if($('#rail').classList.contains('open')&&!t.closest('#rail'))$('#rail').classList.remove('open');
+ if(t.closest('#srchBtn'))openSearch();if(t.closest('#presBtn'))openPres();
+ if(t.closest('#themeBtn')){const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;d.dataset.theme=dark?'light':'dark';store.set('cl-theme',d.dataset.theme)}});
+document.addEventListener('input',e=>{if(e.target.id==='mq'){S.mq=e.target.value;$('#mlist').innerHTML=mList(MET.filter(m=>((S.mf||'All')==='All'||m[0]===S.mf)&&(!S.mq||(m[1]+' '+m[2]).toLowerCase().includes(S.mq.toLowerCase()))))}if(e.target.id==='sq')drawSearch()});
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();return}
+ if(e.key==='Escape'){closeSearch();closePres();$('#rail').classList.remove('open')}
+ if($('#pres').classList.contains('on')){if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();if(sl<SL.length-1){sl++;drawPres()}else closePres()}if(e.key==='ArrowLeft'&&sl>0){sl--;drawPres()}}
+ if($('#srch').classList.contains('on')){const l=$$('#sres a');if(!l.length)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();l[sActive]&&l[sActive].classList.remove('act');sActive=(sActive+(e.key==='ArrowDown'?1:-1)+l.length)%l.length;l[sActive].classList.add('act');l[sActive].scrollIntoView({block:'nearest'})}if(e.key==='Enter'){e.preventDefault();l[sActive].click();location.hash=l[sActive].getAttribute('href')}}
+ if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('[data-node]')){e.preventDefault();e.target.closest('[data-node]').dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+const th=store.get('cl-theme');if(th)document.documentElement.dataset.theme=th;
+go();
+</script>
+
+</body></html>
